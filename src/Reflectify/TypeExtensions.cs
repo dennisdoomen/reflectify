@@ -29,4 +29,17 @@ internal static class TypeExtensions
 
         return type;
     }
+
+    /// <summary>
+    /// Gets the value <c>default(T)</c> would produce for the type, i.e. a zero-initialized instance for a value type
+    /// and <see langword="null" /> for a reference type or a <see cref="Nullable{T}"/>.
+    /// </summary>
+    /// <remarks>
+    /// Unlike other <c>Get</c> methods, this can return <see langword="null" />, because that is the actual default
+    /// value of a reference type, not an indication that something could not be found.
+    /// </remarks>
+    public static object GetDefaultValue(this Type type)
+    {
+        return type.IsValueType ? Activator.CreateInstance(type) : null;
+    }
 }

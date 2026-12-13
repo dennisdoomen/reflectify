@@ -136,6 +136,10 @@ Other extension methods act on `Type` directly and include:
 Additionally, Reflectify offers some helpers such as
 
 * `NullableOrActualType` to get the actual type of a nullable type or the type itself if it's not nullable.
+* `GetDefaultValue` to get what `default(T)` would return for a `Type`, e.g. `0` for `int` and `null` for `string` or `int?`.
+* `GetConstants<T>` to get the values of the public `const` and `static readonly` fields of type `T`, including those
+  of base classes. This is useful for classes that act like an enum.
+* `GetMemberInfo` and `GetPropertyInfo` to get the member selected by an expression like `x => x.Name`.
 
 `GetNullability` returns a `Nullability` enum (`Unknown`, `NotNull` or `Nullable`) that reflects the compiler-emitted
 nullable reference type metadata for reference types, and treats value types consistently with `NullableOrActualType`

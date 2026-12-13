@@ -284,6 +284,23 @@ internal static class TypeMemberExtensions
                 p.IsIndexer() && p.GetIndexParameters().Select(i => i.ParameterType).SequenceEqual(parameterTypes));
     }
 
+    /// <summary>
+    /// Gets the values of the public <see langword="const" /> and <see langword="static readonly" /> fields of
+    /// <typeparamref name="T"/> (or a type derived from it), including those declared on base types.
+    /// </summary>
+    /// <remarks>
+    /// Useful for classes that act like an enum by exposing a fixed set of constants, e.g. to check whether
+    /// an incoming value is one of them.
+    /// </remarks>
+    public static T[] GetConstants<T>(this Type type)
+    {
+        return type
+            .GetFields(BindingFlags.Public | BindingFlags.Static | BindingFlags.FlattenHierarchy)
+            .Where(f => (f.IsLiteral || f.IsInitOnly) && typeof(T).IsAssignableFrom(f.FieldType))
+            .Select(f => (T)f.GetValue(null))
+            .ToArray();
+    }
+
 #pragma warning disable AV1561
 
     /// <summary>
