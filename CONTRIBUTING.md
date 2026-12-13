@@ -82,7 +82,7 @@ successful build to NuGet.org. Before the first release with Trusted Publishing:
    `dennisdoomen`, the repository to `reflectify`, and the workflow file to
    `build.yml`. Leave the environment blank and scope the policy to the
    `Reflectify` package.
-2. Set the GitHub Actions secret `NUGET_USER` to the NuGet.org profile username
-   used for the policy, not the account's email address.
+2. Set the GitHub Actions repository variable `NUGET_USER` to the NuGet.org
+   profile username used for the policy, not the account's email address.
 3. After a tagged release succeeds with Trusted Publishing, revoke the old
    NuGet API key and remove the unused `NUGETAPIKEY` GitHub Actions secret.
