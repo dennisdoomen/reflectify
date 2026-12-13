@@ -30,7 +30,6 @@
         "Default",
         "Pack",
         "PreparePackageReadme",
-        "Push",
         "Restore",
         "RunTests"
       ]
@@ -121,11 +120,6 @@
             "Release"
           ],
           "description": "Configuration to build - Default is 'Debug' (local) or 'Release' (server)"
-        },
-        "NuGetApiKey": {
-          "type": "string",
-          "description": "The key to push to Nuget",
-          "default": "Secrets must be entered via 'fallout :secrets [profile]'"
         },
         "Solution": {
           "type": "string",

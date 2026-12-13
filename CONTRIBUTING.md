@@ -71,3 +71,18 @@ Please do not:
   a discussion so we can agree on a direction before you invest a large amount
   of time. This includes _any_ change to the public API.
 * Approved API changes are labeled with `api-approved`.
+
+## Publishing to NuGet.org
+
+Pushing a tag runs the `Build` workflow and publishes the packages from the
+successful build to NuGet.org. Before the first release with Trusted Publishing:
+
+1. Create a [Trusted Publishing policy](https://learn.microsoft.com/en-us/nuget/nuget-org/trusted-publishing)
+   for the package owner on NuGet.org. Set the repository owner to
+   `dennisdoomen`, the repository to `reflectify`, and the workflow file to
+   `build.yml`. Leave the environment blank and scope the policy to the
+   `Reflectify` package.
+2. Set the GitHub Actions secret `NUGET_USER` to the NuGet.org profile username
+   used for the policy, not the account's email address.
+3. After a tagged release succeeds with Trusted Publishing, revoke the old
+   NuGet API key and remove the unused `NUGETAPIKEY` GitHub Actions secret.

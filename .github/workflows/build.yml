@@ -10,7 +10,7 @@ on:
 
 jobs:
   build:
-    name: "Build, Test, Analyze and Publish"
+    name: "Build, Test, Analyze and Pack"
     runs-on: windows-latest
     permissions:
       contents: read
@@ -34,8 +34,14 @@ jobs:
 
     - name: Run Fallout
       run: ./build.ps1
-      env:
-        NuGetApiKey: ${{ secrets.NUGETAPIKEY }}
+
+    - name: Upload NuGet packages
+      if: github.event_name == 'push' && github.ref_type == 'tag'
+      uses: actions/upload-artifact@v7
+      with:
+        name: nuget-packages
+        path: Artifacts/*.nupkg
+        if-no-files-found: error
 
     - name: Check for 'lcov.info' existence
       id: check_files
@@ -55,6 +61,37 @@ jobs:
         path: |
           ./Artifacts/*
           ./TestResults/*.trx
+
+  publish-nuget:
+    name: "Publish to NuGet.org"
+    needs: build
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    permissions:
+      id-token: write
+
+    steps:
+    - name: Download NuGet packages
+      uses: actions/download-artifact@v8
+      with:
+        name: nuget-packages
+        path: packages
+
+    - name: Set up .NET SDK
+      uses: actions/setup-dotnet@v6
+      with:
+        dotnet-version: 10.0.x
+
+    - name: Log in to NuGet.org
+      uses: NuGet/login@v1
+      id: nuget-login
+      with:
+        user: ${{ secrets.NUGET_USER }}
+
+    - name: Push NuGet packages
+      run: dotnet nuget push "packages/*.nupkg" --api-key "$NUGET_API_KEY" --source https://api.nuget.org/v3/index.json --skip-duplicate --no-symbols
+      env:
+        NUGET_API_KEY: ${{ steps.nuget-login.outputs.NUGET_API_KEY }}
 
   publish-test-results:
     name: "Publish Tests Results"

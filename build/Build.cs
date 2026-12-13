@@ -30,8 +30,6 @@ class Build : FalloutBuild
 
     string PullRequestBase => GitHubActions?.BaseRef;
 
-    [Parameter("The key to push to Nuget")][Secret] readonly string NuGetApiKey;
-
     [Solution(GenerateProjects = true)] readonly Solution Solution;
 
     [GitVersion(Framework = "net8.0", NoFetch = true)] readonly GitVersion GitVersion;
@@ -158,29 +156,8 @@ class Build : FalloutBuild
                 .SetVersion(SemVer));
         });
 
-    Target Push => _ => _
-        .DependsOn(Pack)
-        .OnlyWhenDynamic(() => IsTag)
-        .ProceedAfterFailure()
-        .Executes(() =>
-        {
-            var packages = ArtifactsDirectory.GlobFiles("*.nupkg");
-
-            Assert.NotEmpty(packages);
-
-            DotNetNuGetPush(s => s
-                .SetApiKey(NuGetApiKey)
-                .EnableSkipDuplicate()
-                .SetSource("https://api.nuget.org/v3/index.json")
-                .EnableNoSymbols()
-                .CombineWith(packages,
-                    (v, path) => v.SetTargetPath(path)));
-        });
-
     Target Default => _ => _
-        .DependsOn(Push);
+        .DependsOn(Pack);
 
     bool IsPullRequest => GitHubActions?.IsPullRequest ?? false;
-
-    bool IsTag => BranchSpec != null && BranchSpec.Contains("refs/tags", StringComparison.OrdinalIgnoreCase);
 }
