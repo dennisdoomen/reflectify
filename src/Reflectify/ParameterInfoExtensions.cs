@@ -9,6 +9,7 @@ using System;
 using System.Globalization;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 
 namespace Reflectify;
 
@@ -253,5 +254,56 @@ internal static class ParameterInfoExtensions
     public static bool IsNullableReference(this ParameterInfo parameter)
     {
         return parameter.GetNullability() == Nullability.Nullable;
+    }
+
+    /// <summary>
+    /// Returns <see langword="true" /> if the parameter is a <c>params</c> array or collection.
+    /// </summary>
+    public static bool IsParams(this ParameterInfo parameter)
+    {
+        return parameter.HasAttribute<ParamArrayAttribute>() || parameter.CustomAttributes.Any(attribute =>
+            attribute.AttributeType.FullName == "System.Runtime.CompilerServices.ParamCollectionAttribute");
+    }
+
+    /// <summary>
+    /// Returns <see langword="true" /> if the parameter is declared as <c>in</c> or <c>ref readonly</c>.
+    /// </summary>
+    public static bool IsReadOnlyRef(this ParameterInfo parameter)
+    {
+        return parameter.ParameterType.IsByRef && !parameter.IsOut && parameter.CustomAttributes.Any(attribute =>
+            attribute.AttributeType.FullName is "System.Runtime.CompilerServices.IsReadOnlyAttribute"
+                or "System.Runtime.CompilerServices.RequiresLocationAttribute");
+    }
+
+    /// <summary>
+    /// Returns <see langword="true" /> if the parameter has the <c>scoped</c> metadata annotation.
+    /// </summary>
+    public static bool IsScoped(this ParameterInfo parameter)
+    {
+        return parameter.CustomAttributes.Any(attribute =>
+            attribute.AttributeType.FullName == "System.Runtime.CompilerServices.ScopedRefAttribute");
+    }
+
+#nullable enable
+    /// <summary>
+    /// Tries to read the parameter's default value, including constants stored as attributes.
+    /// </summary>
+    /// <param name="parameter">The parameter to inspect.</param>
+    /// <param name="defaultValue">The declared default (which can be <see langword="null" />), or
+    /// <see langword="null" /> if there is no default.</param>
+    /// <returns><see langword="true" /> if a default is declared; otherwise, <see langword="false" />.</returns>
+    public static bool TryGetDefaultValue(this ParameterInfo parameter, out object? defaultValue)
+    {
+        defaultValue = parameter.GetCustomAttribute<DecimalConstantAttribute>() is { } decimalConstant
+            ? decimalConstant.Value
+            : parameter.GetCustomAttribute<DateTimeConstantAttribute>()?.Value ?? parameter.DefaultValue;
+
+        if (defaultValue is DBNull or Missing)
+        {
+            defaultValue = null;
+            return false;
+        }
+
+        return true;
     }
 }

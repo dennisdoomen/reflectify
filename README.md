@@ -123,6 +123,10 @@ For `ParameterInfo`, you can use:
 * `GetAttribute` and `GetMatchingAttributes` to retrieve the (single) attribute(s) a parameter is decorated with,
   with an optional predicate to filter on attribute properties.
 * `GetNullability` and `IsNullableReference` to determine the nullable reference type annotation of the parameter.
+* `IsParams` to recognize `params` arrays and collections, `IsReadOnlyRef` to recognize `in` and `ref readonly`
+  parameters, and `IsScoped` to detect the `scoped` metadata annotation.
+* `TryGetDefaultValue` to read declared defaults, including `decimal` and `DateTime` constants. Its return value
+  distinguishes a declared `null` default from a missing default.
 
 Other extension methods act on `Type` directly and include:
 
