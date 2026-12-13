@@ -6,6 +6,7 @@
 #nullable disable
 
 using System;
+using System.Collections.Generic;
 using System.Reflection;
 
 namespace Reflectify;
@@ -92,43 +93,108 @@ internal static class NullabilityMetadataReader
         return null;
     }
 
-    private static byte? GetAmbientNullableContextFlag(Type declaringType)
+    /// <summary>
+    /// Reads the nullable annotations for a member's entire type.
+    /// </summary>
+    public static NullabilityDetails GetNullabilityDetails(Type type, IList<CustomAttributeData> attributes, MemberInfo member)
     {
-        for (Type type = declaringType; type is not null; type = type.DeclaringType)
+        object flags = FindNullableFlags(attributes);
+        byte? contextFlag = GetAmbientNullableContextFlag(member);
+        int index = 0;
+
+        return ReadType(type, flags, contextFlag, ref index);
+    }
+
+    private static object FindNullableFlags(IList<CustomAttributeData> attributes)
+    {
+        foreach (CustomAttributeData attribute in attributes)
         {
-            byte? flag = GetNullableContextFlag(type.GetCustomAttributes(inherit: false));
-
-            if (flag is not null)
+            if (attribute.AttributeType.FullName == NullableAttributeFullName && attribute.ConstructorArguments.Count == 1)
             {
-                return flag;
-            }
-        }
-
-        if (declaringType is not null)
-        {
-            byte? flag = GetNullableContextFlag(declaringType.Module.GetCustomAttributes(inherit: false));
-
-            if (flag is not null)
-            {
-                return flag;
+                return attribute.ConstructorArguments[0].Value;
             }
         }
 
         return null;
     }
 
-    private static byte? GetNullableContextFlag(object[] attributes)
+    private static NullabilityDetails ReadType(Type type, object flags, byte? contextFlag, ref int index)
     {
-        foreach (object attribute in attributes)
-        {
-            if (attribute.GetType().FullName == NullableContextAttributeFullName)
-            {
-                FieldInfo field = attribute.GetType().GetField("Flag", BindingFlags.Public | BindingFlags.Instance);
+        Type signatureType = type.IsByRef || type.IsPointer ? type.GetElementType() : type;
+        Type underlyingType = Nullable.GetUnderlyingType(signatureType) ?? signatureType;
+        Nullability nullability = ReadState(signatureType, underlyingType, flags, contextFlag, ref index);
 
-                if (field?.GetValue(attribute) is byte value)
-                {
-                    return value;
-                }
+        NullabilityDetails element = underlyingType.IsArray
+            ? ReadType(underlyingType.GetElementType(), flags, contextFlag, ref index)
+            : null;
+
+        NullabilityDetails[] arguments = underlyingType.IsGenericType
+            ? ReadArguments(underlyingType.GetGenericArguments(), flags, contextFlag, ref index)
+            : Array.Empty<NullabilityDetails>();
+
+        return new NullabilityDetails(type, nullability, element, arguments);
+    }
+
+    private static Nullability ReadState(Type type, Type underlyingType, object flags, byte? contextFlag, ref int index)
+    {
+        if (!type.IsValueType)
+        {
+            return MapFlag(ReadFlag(flags, index++) ?? contextFlag);
+        }
+
+        // Only generic value types and generic parameters occupy a slot; Nullable<T> adds no slot of its own.
+        if (underlyingType.IsGenericType || underlyingType.IsGenericParameter)
+        {
+            index++;
+        }
+
+        return type == underlyingType ? Nullability.NotNull : Nullability.Nullable;
+    }
+
+    private static byte? ReadFlag(object flags, int index)
+    {
+        return flags switch
+        {
+            byte uniformFlag => uniformFlag,
+            IList<CustomAttributeTypedArgument> entries when index < entries.Count && entries[index].Value is byte flag => flag,
+            _ => null
+        };
+    }
+
+    private static NullabilityDetails[] ReadArguments(Type[] types, object flags, byte? contextFlag, ref int index)
+    {
+        var arguments = new NullabilityDetails[types.Length];
+        for (int argumentIndex = 0; argumentIndex < types.Length; argumentIndex++)
+        {
+            arguments[argumentIndex] = ReadType(types[argumentIndex], flags, contextFlag, ref index);
+        }
+
+        return arguments;
+    }
+
+    private static byte? GetAmbientNullableContextFlag(MemberInfo member)
+    {
+        for (MemberInfo scope = member; scope is not null; scope = scope.DeclaringType)
+        {
+            byte? flag = GetNullableContextFlag(scope.GetCustomAttributesData());
+
+            if (flag is not null)
+            {
+                return flag;
+            }
+        }
+
+        return member is not null ? GetNullableContextFlag(member.Module.GetCustomAttributesData()) : null;
+    }
+
+    private static byte? GetNullableContextFlag(IList<CustomAttributeData> attributes)
+    {
+        foreach (CustomAttributeData attribute in attributes)
+        {
+            if (attribute.AttributeType.FullName == NullableContextAttributeFullName && attribute.ConstructorArguments.Count == 1
+                && attribute.ConstructorArguments[0].Value is byte flag)
+            {
+                return flag;
             }
         }
 

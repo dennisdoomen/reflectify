@@ -147,6 +147,11 @@ nullable reference type metadata for reference types, and treats value types con
 `GetNullability() == Nullability.Nullable`. On .NET 6 and later this is backed by `NullabilityInfoContext`; on older
 targets it's determined by reading the compiler's `NullableAttribute`/`NullableContextAttribute` metadata directly.
 
+Use `GetNullabilityDetails()` on a property, field, or parameter to inspect the full type. For example, for a
+`List<string?>` property, `details.Nullability` is `NotNull` and `details.GenericTypeArguments[0].Nullability` is
+`Nullable`. For `string?[]`, `details.ElementType` describes the nullable string. Both can be followed recursively
+for nested types such as `Dictionary<string, List<string?[]>>`.
+
 ## Download
 
 This library is available as [a NuGet package](https://www.nuget.org/packages/Reflectify) on https://nuget.org. To install it, use the following command-line:
