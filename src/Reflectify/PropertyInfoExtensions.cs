@@ -20,6 +20,24 @@ internal static class PropertyInfoExtensions
 #endif
 {
     /// <summary>
+    /// Returns the property's serialized name when it has a <c>JsonPropertyNameAttribute</c>, or its CLR name otherwise.
+    /// </summary>
+    public static string GetSerializedName(this PropertyInfo prop)
+    {
+        foreach (CustomAttributeData attribute in prop.GetCustomAttributesData())
+        {
+            if (attribute.AttributeType.FullName == "System.Text.Json.Serialization.JsonPropertyNameAttribute"
+                && attribute.ConstructorArguments.Count > 0
+                && attribute.ConstructorArguments[0].Value is string name)
+            {
+                return name;
+            }
+        }
+
+        return prop.Name;
+    }
+
+    /// <summary>
     /// Returns <see langword="true" /> if the property is an indexer, or <see langword="false" /> otherwise.
     /// </summary>
     public static bool IsIndexer(this PropertyInfo member)
