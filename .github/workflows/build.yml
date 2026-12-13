@@ -16,6 +16,7 @@ jobs:
       contents: read
       actions: read
       pull-requests: write
+      id-token: write
 
     env:
       DOTNET_NOLOGO: false
@@ -32,10 +33,17 @@ jobs:
           3.0.x
           6.0.x
 
+    - name: Log in to NuGet.org (trusted publishing)
+      id: nuget_login
+      if: startsWith(github.ref, 'refs/tags/')
+      uses: NuGet/login@v1
+      with:
+        user: ${{ vars.NUGET_USER }}
+
     - name: Run Fallout
       run: ./build.ps1
       env:
-        NuGetApiKey: ${{ secrets.NUGETAPIKEY }}
+        NuGetApiKey: ${{ steps.nuget_login.outputs.NUGET_API_KEY }}
 
     - name: Check for 'lcov.info' existence
       id: check_files
