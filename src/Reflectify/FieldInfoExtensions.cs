@@ -74,4 +74,16 @@ internal static class FieldInfoExtensions
     {
         return field.GetNullability() == Nullability.Nullable;
     }
+
+    /// <summary>
+    /// Determines the nullability of the field and its nested array elements and generic type arguments.
+    /// </summary>
+    public static NullabilityDetails GetNullabilityDetails(this FieldInfo field)
+    {
+#if NET6_0_OR_GREATER
+        return NullabilityDetails.FromReflection(new NullabilityInfoContext().Create(field));
+#else
+        return NullabilityMetadataReader.GetNullabilityDetails(field.FieldType, field.GetCustomAttributesData(), field);
+#endif
+    }
 }

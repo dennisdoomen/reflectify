@@ -175,4 +175,18 @@ internal static class PropertyInfoExtensions
     {
         return prop.GetNullability() == Nullability.Nullable;
     }
+
+    /// <summary>
+    /// Determines the nullability of the property and its nested array elements and generic type arguments.
+    /// Uses the read state, or the write state if the property has no getter.
+    /// </summary>
+    public static NullabilityDetails GetNullabilityDetails(this PropertyInfo prop)
+    {
+#if NET6_0_OR_GREATER
+        NullabilityInfo info = new NullabilityInfoContext().Create(prop);
+        return NullabilityDetails.FromReflection(info, prop.GetMethod is null ? info.WriteState : info.ReadState);
+#else
+        return NullabilityMetadataReader.GetNullabilityDetails(prop.PropertyType, prop.GetCustomAttributesData(), prop);
+#endif
+    }
 }
