@@ -26,13 +26,6 @@ jobs:
       with:
         fetch-depth: 0
 
-    - name: Setup .NET SDKs
-      uses: actions/setup-dotnet@v6
-      with:
-        dotnet-version: |
-          3.0.x
-          6.0.x
-
     - name: Log in to NuGet.org (trusted publishing)
       id: nuget_login
       if: startsWith(github.ref, 'refs/tags/')
