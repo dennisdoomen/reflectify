@@ -2,7 +2,7 @@
 Reflectify is a .NET library providing reflection extension methods without external dependencies. It uses [PolySharp](https://github.com/Sergio0694/PolySharp) to provide polyfills for modern C# features while targeting older frameworks.
 
 ### Build and Configuration
-The project targets multiple frameworks: `net47`, `net6.0`, `netstandard2.0`, and `netstandard2.1`.
+The project targets multiple frameworks: `net47` and `net8.0`.
 
 #### Prerequisites
 - .NET SDK (supporting .NET 8.0 or newer for development).
@@ -15,7 +15,7 @@ You can build the solution using the standard `dotnet` CLI or the provided build
 - **Bash**: `./build.sh`
 
 #### Analyzers
-Analyzers are enabled specifically for `net6.0` to optimize build times. These include:
+Analyzers are enabled specifically for `net8.0` to optimize build times. These include:
 - `StyleCop.Analyzers`
 - `CSharpGuidelinesAnalyzer`
 - `Roslynator.Analyzers`
@@ -26,7 +26,7 @@ Tests are located in the `tests/Reflectify.Specs` project and use [xUnit](https:
 
 #### Running Tests
 - **All Tests**: `dotnet test`
-- **Specific Framework**: `dotnet test -f net6.0`
+- **Specific Framework**: `dotnet test -f net8.0`
 - **Filtered Tests**: `dotnet test --filter Name~SomeTestName`
 
 #### Adding New Tests
