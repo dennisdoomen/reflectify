@@ -310,9 +310,14 @@ internal static class TypeMetaDataExtensions
     /// </summary>
     public static bool IsRecordClass(this Type type)
     {
-        return type.GetMethod("<Clone>$", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly) is { } &&
+        return HasRecordClone(type) &&
                type.GetProperty("EqualityContract", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly)?
                    .GetMethod?.HasAttribute<CompilerGeneratedAttribute>() == true;
+    }
+
+    private static bool HasRecordClone(Type type)
+    {
+        return type.GetMethod("<Clone>$", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly) is not null;
     }
 
     /// <summary>
@@ -329,6 +334,65 @@ internal static class TypeMetaDataExtensions
                type.GetMethod("op_Equality", BindingFlags.Static | BindingFlags.Public | BindingFlags.DeclaredOnly, null,
                        [type, type], null)?
                    .HasAttribute<CompilerGeneratedAttribute>() == true;
+    }
+
+    /// <summary>
+    /// Returns whether the type has a detectable positional record constructor.
+    /// </summary>
+    public static bool IsPositionalRecord(this Type type)
+    {
+        return type.GetPrimaryConstructor() is not null;
+    }
+
+#nullable enable annotations
+    /// <summary>
+    /// Returns the primary constructor of a positional record, or <see langword="null" /> when it cannot be identified.
+    /// </summary>
+    /// <remarks>
+    /// The constructor must match the compiler-generated <c>Deconstruct</c> declared by the record. An empty parameter list
+    /// or a user-defined replacement for that method leaves no such signature. Ordinary class primary constructors are
+    /// not supported.
+    /// </remarks>
+    public static ConstructorInfo? GetPrimaryConstructor(this Type type)
+    {
+        if (!HasRecordClone(type) && !type.IsRecordStruct())
+        {
+            return null;
+        }
+
+        MethodInfo deconstruct = type.GetMethods(BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+            .FirstOrDefault(method => method.Name == "Deconstruct" && method.ReturnType == typeof(void) &&
+                method.HasAttribute<CompilerGeneratedAttribute>());
+
+        return deconstruct is null
+            ? null
+            : FindConstructorMatchingDeconstruct(type, deconstruct.GetParameters());
+    }
+
+    private static ConstructorInfo? FindConstructorMatchingDeconstruct(Type type, ParameterInfo[] outputs)
+    {
+        return type.GetConstructors(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance)
+            .FirstOrDefault(constructor => MatchesDeconstruct(constructor.GetParameters(), outputs));
+    }
+#nullable disable annotations
+
+    private static bool MatchesDeconstruct(ParameterInfo[] parameters, ParameterInfo[] outputs)
+    {
+        if (parameters.Length == 0 || parameters.Length != outputs.Length)
+        {
+            return false;
+        }
+
+        for (int index = 0; index < parameters.Length; index++)
+        {
+            if (!outputs[index].IsOut || outputs[index].ParameterType.GetElementType() != parameters[index].ParameterType ||
+                outputs[index].Name != parameters[index].Name)
+            {
+                return false;
+            }
+        }
+
+        return true;
     }
 
     /// <summary>
