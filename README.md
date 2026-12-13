@@ -81,7 +81,8 @@ To get more metadata from a `PropertyInfo`, you can use extensions methods like:
 * `GetAttribute` and `GetMatchingAttributes` to retrieve the (single) attribute(s) a member is decorated with,
   with an optional predicate to filter on attribute properties. These do not consider the member's inheritance
   hierarchy; use `HasAttributeInHierarchy` if you need to know whether the attribute is present anywhere in it.
-* `IsPublic`, `IsInternal`, `IsProtected`, `IsPrivate` or `IsAbstract` to check either the getter or setters matches the criteria
+* `IsPublic`, `IsInternal`, `IsProtected`, `IsPrivate`, `IsAbstract`, `IsVirtual`, `IsStatic` and `IsOverride` to check
+  whether either the getter or setter matches the criteria
 * `IsInitOnly` to detect C# 9 init-only properties, `IsRequired` to detect the C# 11 `required` modifier,
   and `IsWritable` to see if a property can be assigned outside of an object initializer or constructor
 * `GetNullability` and `IsNullableReference` to determine the nullable reference type annotation of the property
@@ -92,9 +93,17 @@ You can also enumerate all the methods of a type hierarchy with `GetMethods`, us
 `GetProperties`. It skips property/event accessors, indexers and operators by default, and de-duplicates overridden
 or `new`-hidden methods so only the most derived one is returned.
 
+For a `MethodInfo`, use `IsAsync` to detect async state machine metadata, not merely a task return type. Use
+`IsIterator` to detect synchronous and asynchronous iterators, `IsExtensionMethod` to detect extension methods,
+and `IsOverride` to detect methods whose base definition is declared on a different type.
+
 Events follow the same visibility and hierarchy rules as properties, so use `GetEvents` and `FindEvent` the same way
 you would use `GetProperties` and `FindProperty`. To get metadata from an `EventInfo`, use `IsExplicitlyImplemented`,
-`IsPublic`, `IsInternal`, `IsProtected`, `IsPrivate` or `IsAbstract`, which check either the add or remove accessor.
+or check either the add or remove accessor with `IsPublic`, `IsInternal`, `IsProtected`, `IsPrivate`, `IsAbstract`,
+`IsVirtual`, `IsStatic` or `IsOverride`.
+
+For properties and events, `IsVirtual` reports the CLR virtual flag, not whether a derived type can override the
+member. It can be true for sealed overrides and interface implementations whose accessors are marked virtual.
 
 Constructors are not inherited, so `GetConstructors` and `FindConstructor` only look at the constructors declared
 directly on the type you ask for, using the same `MemberKind` visibility flags. Omitting the parameter types on

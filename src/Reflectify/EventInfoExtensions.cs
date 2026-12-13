@@ -75,4 +75,28 @@ internal static class EventInfoExtensions
     {
         return eventInfo.AddMethod is { IsAbstract: true } || eventInfo.RemoveMethod is { IsAbstract: true };
     }
+
+    /// <summary>
+    /// Returns <see langword="true" /> if either accessor has the CLR virtual flag, even if it cannot be overridden.
+    /// </summary>
+    public static bool IsVirtual(this EventInfo eventInfo)
+    {
+        return eventInfo.AddMethod is { IsVirtual: true } || eventInfo.RemoveMethod is { IsVirtual: true };
+    }
+
+    /// <summary>
+    /// Returns <see langword="true" /> if either accessor is static.
+    /// </summary>
+    public static bool IsStatic(this EventInfo eventInfo)
+    {
+        return eventInfo.AddMethod is { IsStatic: true } || eventInfo.RemoveMethod is { IsStatic: true };
+    }
+
+    /// <summary>
+    /// Returns <see langword="true" /> if either accessor overrides a base class accessor.
+    /// </summary>
+    public static bool IsOverride(this EventInfo eventInfo)
+    {
+        return eventInfo.AddMethod?.IsOverride() is true || eventInfo.RemoveMethod?.IsOverride() is true;
+    }
 }

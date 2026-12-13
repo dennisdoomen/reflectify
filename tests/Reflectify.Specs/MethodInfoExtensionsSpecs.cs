@@ -1,4 +1,8 @@
+using System;
+using System.Collections.Generic;
+using System.Linq;
 using System.Reflection;
+using System.Threading.Tasks;
 using FluentAssertions;
 using JetBrains.Annotations;
 using Xunit;
@@ -7,6 +11,109 @@ namespace Reflectify.Specs;
 
 public class MethodInfoExtensionsSpecs
 {
+    [Theory]
+    [InlineData(nameof(MethodShapes.Asynchronous), true)]
+    [InlineData(nameof(MethodShapes.ReturnTask), false)]
+    public void A_task_return_type_alone_does_not_make_a_method_async(string name, bool expected)
+    {
+        // Arrange
+        MethodInfo method = typeof(MethodShapes).GetMethod(name);
+
+        // Act
+        bool result = method.IsAsync();
+
+        // Assert
+        result.Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData(nameof(MethodShapes.Iterate), true)]
+    [InlineData(nameof(MethodShapes.ReturnSequence), false)]
+#if NET8_0_OR_GREATER
+    [InlineData(nameof(MethodShapes.IterateAsynchronously), true)]
+#endif
+    public void Returning_a_sequence_alone_does_not_make_a_method_an_iterator(string name, bool expected)
+    {
+        // Arrange
+        MethodInfo method = typeof(MethodShapes).GetMethod(name);
+
+        // Act
+        bool result = method.IsIterator();
+
+        // Assert
+        result.Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData(typeof(Enumerable), nameof(Enumerable.AsEnumerable), true)]
+    [InlineData(typeof(MethodShapes), nameof(MethodShapes.ReturnSequence), false)]
+    public void A_static_method_is_not_necessarily_an_extension_method(Type declaringType, string name, bool expected)
+    {
+        // Arrange
+        MethodInfo method = declaringType.GetMethod(name);
+
+        // Act
+        bool result = method.IsExtensionMethod();
+
+        // Assert
+        result.Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData(typeof(BaseMethods), nameof(BaseMethods.Describe), false)]
+    [InlineData(typeof(DerivedMethods), nameof(BaseMethods.Describe), true)]
+    [InlineData(typeof(DerivedMethods), nameof(BaseMethods.Format), false)]
+    public void A_new_virtual_slot_does_not_override_a_base_method(Type type, string name, bool expected)
+    {
+        // Arrange
+        MethodInfo method = type.GetMethod(name);
+
+        // Act
+        bool result = method.IsOverride();
+
+        // Assert
+        result.Should().Be(expected);
+    }
+
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
+    private static class MethodShapes
+    {
+        public static async Task Asynchronous() => await Task.Yield();
+
+        public static Task ReturnTask() => Task.CompletedTask;
+
+        public static IEnumerable<int> Iterate()
+        {
+            yield return 1;
+        }
+
+        public static IEnumerable<int> ReturnSequence() => [1];
+
+#if NET8_0_OR_GREATER
+        public static async IAsyncEnumerable<int> IterateAsynchronously()
+        {
+            await Task.Yield();
+            yield return 1;
+        }
+#endif
+    }
+
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
+    private class BaseMethods
+    {
+        public virtual string Describe() => "base";
+
+        public virtual string Format() => "base";
+    }
+
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
+    private class DerivedMethods : BaseMethods
+    {
+        public override string Describe() => "override";
+
+        public new virtual string Format() => "new";
+    }
+
     public class IsExplicitlyImplemented
     {
         [Fact]

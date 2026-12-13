@@ -8,6 +8,49 @@ namespace Reflectify.Specs;
 
 public class EventInfoExtensionsSpecs
 {
+    [Theory]
+    [InlineData(typeof(BaseAccessors), nameof(BaseAccessors.Changed), AccessorFlags.Virtual)]
+    [InlineData(typeof(DerivedAccessors), nameof(BaseAccessors.Changed), AccessorFlags.Virtual | AccessorFlags.Override)]
+    [InlineData(typeof(BaseAccessors), nameof(BaseAccessors.GlobalChanged), AccessorFlags.Static)]
+    public void An_event_is_classified_by_its_accessors(Type type, string name, AccessorFlags expected)
+    {
+        // Arrange
+        EventInfo @event = type.GetEvent(name);
+
+        // Act
+        var result = (@event.IsVirtual(), @event.IsStatic(), @event.IsOverride());
+
+        // Assert
+        result.Should().Be((expected.HasFlag(AccessorFlags.Virtual), expected.HasFlag(AccessorFlags.Static),
+            expected.HasFlag(AccessorFlags.Override)));
+    }
+
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
+    private class BaseAccessors
+    {
+        public virtual event EventHandler Changed
+        {
+            add { }
+            remove { }
+        }
+
+        public static event EventHandler GlobalChanged
+        {
+            add { }
+            remove { }
+        }
+    }
+
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
+    private sealed class DerivedAccessors : BaseAccessors
+    {
+        public sealed override event EventHandler Changed
+        {
+            add { }
+            remove { }
+        }
+    }
+
     public class IsPublic
     {
         [Fact]
