@@ -132,12 +132,16 @@ Other extension methods act on `Type` directly and include:
   tuples, etc.
 * `IsAnonymous`, `IsTuple`, `IsRecord`, `IsRecordClass`, `IsRecordStruct`, `IsKeyValuePair`, `IsDelegate`, `IsStruct`, `IsRefStruct` to find these types.
 * `IsReadOnlyStruct` to detect readonly structs, and `IsFileLocal` to detect C# 11 `file`-local types.
+* `IsStaticClass`, `IsFlagsEnum`, and `IsInlineArray` to detect static classes, `[Flags]` enums, and C# 12 inline arrays.
+* `IsExtensionBlock` to detect compiler-generated grouping and marker types for C# 14 extension blocks.
 * `GetNonGenericName` to get the name of a type without the generic backtick and number of parameters.
 * `GetFriendlyName` and `GetFullFriendlyName` to render a type the way a C# developer would write it, e.g.
   `Dictionary<string, List<int>>` or `int?`, optionally including the full namespace.
 * `IsNullable` to check whether a type is a constructed `Nullable<T>`.
 * `IsEnumerable` and `GetElementTypeOfEnumerable` to check whether a type is an enumerable (excluding `string`) and, if so, get its element type.
 * `IsDictionary` and `TryGetDictionaryTypes` to check whether a type is a dictionary and, if so, get its key and value types.
+* `IsSet` to detect mutable and read-only set interfaces, and `IsReadOnlyCollection` to detect types with an
+  `IReadOnlyCollection<T>` interface but no `ICollection<T>` interface. The latter does not inspect an instance's `IsReadOnly` value.
 * `IsAwaitable` to check whether a type can be awaited using `await`, based on the compiler's awaitable pattern.
 * `IsTaskLike` to check whether a type is `Task`, `Task<T>`, `ValueTask`, or `ValueTask<T>`.
 * `IsNumeric` to check whether a type is one of the numeric primitive types (including `decimal`).
