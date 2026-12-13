@@ -1,9 +1,11 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using System.Reflection.Emit;
 using System.Runtime.CompilerServices;
 using System.Runtime.InteropServices;
 using FluentAssertions;
+using FluentAssertions.Extensions;
 using JetBrains.Annotations;
 using Xunit;
 
@@ -505,6 +507,209 @@ public class ParameterInfoExtensionsSpecs
             parameter.IsNullableReference().Should().BeFalse();
         }
     }
+
+    [Theory]
+    [InlineData(nameof(ParameterDeclarations.VariadicArray), true)]
+    [InlineData(nameof(ParameterDeclarations.OrdinaryArray), false)]
+    [InlineData(nameof(ParameterDeclarations.OrdinaryCollection), false)]
+    public void The_params_modifier_distinguishes_variadic_parameters_from_ordinary_parameters(string methodName, bool expected)
+    {
+        // Arrange
+        ParameterInfo parameter = typeof(ParameterDeclarations).GetMethod(methodName)!.GetParameters()[0];
+
+        // Act
+        bool result = parameter.IsParams();
+
+        // Assert
+        result.Should().Be(expected);
+    }
+
+    [Fact]
+    public void A_variadic_collection_has_the_params_modifier()
+    {
+        // Arrange
+        ParameterInfo parameter = CreateVariadicCollectionParameter();
+
+        // Act
+        bool result = parameter.IsParams();
+
+        // Assert
+        result.Should().BeTrue();
+    }
+
+    private static ParameterInfo CreateVariadicCollectionParameter()
+    {
+        // Emit the C# 13 marker without requiring a C# 13 compiler to build the tests.
+        AssemblyBuilder assembly = AssemblyBuilder.DefineDynamicAssembly(new AssemblyName("VariadicCollection"),
+            AssemblyBuilderAccess.Run);
+        ModuleBuilder module = assembly.DefineDynamicModule("Test");
+        TypeBuilder marker = module.DefineType("System.Runtime.CompilerServices.ParamCollectionAttribute",
+            TypeAttributes.Sealed, typeof(Attribute));
+        marker.DefineDefaultConstructor(MethodAttributes.Public);
+        Type markerType = marker.CreateType()!;
+        TypeBuilder fixture = module.DefineType("CollectionFixture");
+        MethodBuilder method = fixture.DefineMethod("Accept", MethodAttributes.Public | MethodAttributes.Static,
+            typeof(void), new[] { typeof(List<int>) });
+        method.DefineParameter(1, ParameterAttributes.None, "values")
+            .SetCustomAttribute(new CustomAttributeBuilder(markerType.GetConstructor(Type.EmptyTypes)!, Array.Empty<object>()));
+        method.GetILGenerator().Emit(OpCodes.Ret);
+        return fixture.CreateType()!.GetMethod("Accept")!.GetParameters()[0];
+    }
+
+    [Theory]
+    [InlineData(nameof(ParameterDeclarations.InputByReference), true)]
+    [InlineData(nameof(ParameterDeclarations.ReadOnlyByReference), true)]
+    [InlineData(nameof(ParameterDeclarations.WritableByReference), false)]
+    [InlineData(nameof(ParameterDeclarations.OutputByReference), false)]
+    [InlineData(nameof(ParameterDeclarations.InteropInputByReference), false)]
+    public void Only_in_and_readonly_references_are_read_only(string methodName, bool expected)
+    {
+        // Arrange
+        ParameterInfo parameter = typeof(ParameterDeclarations).GetMethod(methodName)!.GetParameters()[0];
+
+        // Act
+        bool result = parameter.IsReadOnlyRef();
+
+        // Assert
+        result.Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData(nameof(ParameterDeclarations.ScopedByReference), true)]
+    [InlineData(nameof(ParameterDeclarations.WritableByReference), false)]
+    public void The_scoped_annotation_distinguishes_scoped_references(string methodName, bool expected)
+    {
+        // Arrange
+        ParameterInfo parameter = typeof(ParameterDeclarations).GetMethod(methodName)!.GetParameters()[0];
+
+        // Act
+        bool result = parameter.IsScoped();
+
+        // Assert
+        result.Should().Be(expected);
+    }
+
+    [Theory]
+    [InlineData(nameof(ParameterDeclarations.WithIntegerDefault), 42)]
+    [InlineData(nameof(ParameterDeclarations.WithNullDefault), null)]
+    public void A_declared_default_is_present_even_if_it_is_null(string methodName, object expected)
+    {
+        // Arrange
+        ParameterInfo parameter = typeof(ParameterDeclarations).GetMethod(methodName)!.GetParameters()[0];
+
+        // Act
+        bool found = parameter.TryGetDefaultValue(out object value);
+
+        // Assert
+        found.Should().BeTrue();
+        value.Should().Be(expected);
+    }
+
+    [Fact]
+    public void A_decimal_default_preserves_its_value_and_type()
+    {
+        // Arrange
+        ParameterInfo parameter = typeof(ParameterDeclarations).GetMethod(nameof(ParameterDeclarations.WithDecimalDefault))!
+            .GetParameters()[0];
+
+        // Act
+        bool found = parameter.TryGetDefaultValue(out object value);
+
+        // Assert
+        found.Should().BeTrue();
+        value.Should().BeOfType<decimal>().Which.Should().Be(1.25m);
+    }
+
+    [Fact]
+    public void A_date_default_is_returned_as_a_date()
+    {
+        // Arrange
+        ParameterInfo parameter = typeof(ParameterDeclarations).GetMethod(nameof(ParameterDeclarations.WithDateDefault))!
+            .GetParameters()[0];
+
+        // Act
+        bool found = parameter.TryGetDefaultValue(out object value);
+
+        // Assert
+        found.Should().BeTrue();
+        value.Should().BeOfType<DateTime>().Which.Should().Be(1.January(2020));
+    }
+
+    [Theory]
+    [InlineData(nameof(ParameterDeclarations.OrdinaryArray))]
+    [InlineData(nameof(ParameterDeclarations.OptionalWithoutDefault))]
+    public void A_parameter_without_a_default_reports_no_value(string methodName)
+    {
+        // Arrange
+        ParameterInfo parameter = typeof(ParameterDeclarations).GetMethod(methodName)!.GetParameters()[0];
+
+        // Act
+        bool found = parameter.TryGetDefaultValue(out object value);
+
+        // Assert
+        found.Should().BeFalse();
+        value.Should().BeNull();
+    }
+
+#pragma warning disable AV1553, AV1562 // The signatures supply the metadata under test.
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
+    private static class ParameterDeclarations
+    {
+        public static void VariadicArray(params int[] values)
+        {
+        }
+
+        public static void OrdinaryArray(int[] values)
+        {
+        }
+
+        public static void OrdinaryCollection(List<int> values)
+        {
+        }
+
+        public static void InputByReference(in int value)
+        {
+        }
+
+        public static void ReadOnlyByReference(ref readonly int value)
+        {
+        }
+
+        public static void WritableByReference(ref int value)
+        {
+        }
+
+        public static void OutputByReference(out int value) => value = 0;
+
+        public static void InteropInputByReference([In] ref int value)
+        {
+        }
+
+        public static void ScopedByReference(scoped ref int value)
+        {
+        }
+
+        public static void WithIntegerDefault(int value = 42)
+        {
+        }
+
+        public static void WithNullDefault(string value = null)
+        {
+        }
+
+        public static void WithDecimalDefault(decimal value = 1.25m)
+        {
+        }
+
+        public static void WithDateDefault([Optional, DateTimeConstant(637134336000000000)] DateTime value)
+        {
+        }
+
+        public static void OptionalWithoutDefault([Optional] object value)
+        {
+        }
+    }
+#pragma warning restore AV1553, AV1562
 
 #nullable enable
     private class ClassWithNullableParameters
