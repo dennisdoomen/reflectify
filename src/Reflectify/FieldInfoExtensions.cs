@@ -7,6 +7,7 @@
 
 using System;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 
 namespace Reflectify;
 
@@ -18,6 +19,37 @@ public static class FieldInfoExtensions
 internal static class FieldInfoExtensions
 #endif
 {
+    /// <summary>
+    /// Returns <see langword="true" /> if the field is a C# compiler-generated backing field for a property.
+    /// </summary>
+    public static bool IsBackingField(this FieldInfo field)
+    {
+        return field.GetBackedProperty() is not null;
+    }
+
+#nullable enable annotations
+    /// <summary>
+    /// Returns the property backed by this C# compiler-generated field, or <see langword="null" /> if none is found.
+    /// </summary>
+    public static PropertyInfo? GetBackedProperty(this FieldInfo field)
+    {
+        string name = field.Name;
+        string suffix = PropertyInfoExtensions.BackingFieldSuffix;
+        if (!field.IsPrivate || name.Length <= suffix.Length + 1 || name[0] != '<' ||
+            !name.EndsWith(suffix, StringComparison.Ordinal) || !field.HasAttribute<CompilerGeneratedAttribute>())
+        {
+            return null;
+        }
+
+        BindingFlags scope = field.IsStatic ? BindingFlags.Static : BindingFlags.Instance;
+        PropertyInfo? property = field.DeclaringType?.GetProperty(name.Substring(1, name.Length - suffix.Length - 1),
+            BindingFlags.DeclaredOnly | BindingFlags.Public | BindingFlags.NonPublic | scope,
+            null, field.FieldType, Type.EmptyTypes, null);
+
+        return property?.PropertyType == field.FieldType ? property : null;
+    }
+#nullable disable annotations
+
     /// <summary>
     /// Returns <see langword="true" /> if the field is marked with the C# 11 <see langword="required" />
     /// modifier, or <see langword="false" /> otherwise.
