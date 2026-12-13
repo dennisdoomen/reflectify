@@ -2215,6 +2215,60 @@ public class TypeMemberExtensionsSpecs
 #pragma warning restore CS0649
     }
 
+    public class GetConstants
+    {
+        [Fact]
+        public void Includes_public_constants_and_static_readonly_fields_of_the_requested_type()
+        {
+            // Act
+            int[] constants = typeof(ClassWithConstants).GetConstants<int>();
+
+            // Assert
+            constants.Should().BeEquivalentTo([1, 2, 3]);
+        }
+
+        [Fact]
+        public void Includes_the_constants_declared_on_a_base_class()
+        {
+            // Act
+            int[] constants = typeof(DerivedClassWithConstants).GetConstants<int>();
+
+            // Assert
+            constants.Should().BeEquivalentTo([1, 2, 3, 4]);
+        }
+
+        [Fact]
+        public void Includes_constants_of_a_derived_type()
+        {
+            // Act
+            object[] constants = typeof(ClassWithConstants).GetConstants<object>();
+
+            // Assert
+            constants.Should().BeEquivalentTo(new object[] { 1, 2, 3, "Text" });
+        }
+
+        [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
+#pragma warning disable CA1802, CA1823 // Static readonly and private constants are what this is testing
+        private class ClassWithConstants
+        {
+            public const int First = 1;
+            public const int Second = 2;
+            public const string Text = "Text";
+            internal const int Internal = 98;
+            private const int Private = 97;
+            public static readonly int Third = 3;
+            public static int Mutable = 99;
+            public int Instance = 96;
+        }
+#pragma warning restore CA1802, CA1823
+
+        [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
+        private class DerivedClassWithConstants : ClassWithConstants
+        {
+            public const int Fourth = 4;
+        }
+    }
+
     public class ConversionOperators
     {
         [Fact]

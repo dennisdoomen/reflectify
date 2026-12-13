@@ -1210,6 +1210,39 @@ public class TypeMetaDataExtensionsSpecs
         }
     }
 
+    public class GetDefaultValue
+    {
+        [Fact]
+        public void The_default_of_a_value_type_is_its_zero_initialized_instance()
+        {
+            // Act
+            object result = typeof(DateTime).GetDefaultValue();
+
+            // Assert
+            result.Should().Be(default(DateTime));
+        }
+
+        [Fact]
+        public void The_default_of_a_nullable_value_type_is_null()
+        {
+            // Act
+            object result = typeof(int?).GetDefaultValue();
+
+            // Assert
+            result.Should().BeNull();
+        }
+
+        [Fact]
+        public void The_default_of_a_reference_type_is_null()
+        {
+            // Act
+            object result = typeof(string).GetDefaultValue();
+
+            // Assert
+            result.Should().BeNull();
+        }
+    }
+
     public class GetFriendlyName
     {
         [Theory]
