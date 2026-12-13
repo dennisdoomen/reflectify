@@ -98,6 +98,16 @@ internal static class PropertyInfoExtensions
     }
 
     /// <summary>
+    /// Returns whether the property is the compiler-generated <c>EqualityContract</c> of a record class.
+    /// </summary>
+    public static bool IsRecordInfrastructure(this PropertyInfo property)
+    {
+        return property.Name == "EqualityContract" && property.PropertyType == typeof(Type) &&
+            property.GetMethod is { IsPublic: false, IsStatic: false } &&
+            property.HasAttribute<CompilerGeneratedAttribute>() && property.DeclaringType.IsRecordClass();
+    }
+
+    /// <summary>
     /// Returns <see langword="true" /> if the property is explicitly implemented on the
     /// <see cref="MemberInfo.DeclaringType"/>, or <see langword="false" /> otherwise.
     /// </summary>

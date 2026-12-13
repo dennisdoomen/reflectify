@@ -319,4 +319,27 @@ internal static class ParameterInfoExtensions
 
         return true;
     }
+
+#nullable enable annotations
+    /// <summary>
+    /// Returns the positional property declared for a record primary-constructor parameter, or <see langword="null" />
+    /// if no matching property with a compiler-generated getter is found.
+    /// </summary>
+    /// <remarks>
+    /// A matching explicit auto-property has the same metadata as a synthesized property and is also returned.
+    /// Inherited properties and fields are not returned.
+    /// </remarks>
+    public static PropertyInfo? GetMatchingProperty(this ParameterInfo parameter)
+    {
+        if (parameter.Member is not ConstructorInfo { DeclaringType: { } type } constructor ||
+            !constructor.Equals(type.GetPrimaryConstructor()))
+        {
+            return null;
+        }
+
+        return type.GetProperties(BindingFlags.Public | BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly)
+            .FirstOrDefault(property => property.Name == parameter.Name && property.PropertyType == parameter.ParameterType &&
+                !property.IsIndexer() && property.GetMethod is { } getter && getter.HasAttribute<CompilerGeneratedAttribute>());
+    }
+#nullable disable annotations
 }
