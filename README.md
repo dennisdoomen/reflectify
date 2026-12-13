@@ -127,6 +127,8 @@ For `ParameterInfo`, you can use:
 Other extension methods act on `Type` directly and include:
 
 * `IsDerivedFromOpenGeneric` and `GetClosedGenericInterfaces`
+* `TryGetGenericArguments` to get the arguments for an open generic definition from the type itself, a base class,
+  or an implemented or inherited interface. If multiple interfaces match, it uses the first one returned by reflection.
 * Various `HasAttribute`, `HasAttributeInHierarchy`, `GetAttribute` and `GetMatchingAttributes` overloads, with and
   without additional filtering.
 * `IsObsolete` to detect obsolete types and members, including members declared on obsolete types.
