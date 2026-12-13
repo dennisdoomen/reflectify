@@ -109,6 +109,105 @@ public class PropertyInfoExtensionsSpecs
         public sealed override int Value => 2;
     }
 
+    public class BackingFields
+    {
+        [Theory]
+        [InlineData(nameof(PropertyStorage.Value))]
+        [InlineData(nameof(PropertyStorage.ReadOnly))]
+        [InlineData(nameof(PropertyStorage.StaticValue))]
+        public void Auto_properties_have_compiler_generated_storage(string propertyName)
+        {
+            // Arrange
+            PropertyInfo property = typeof(PropertyStorage).GetProperty(propertyName);
+
+            // Act
+            bool isAutoProperty = property.IsAutoProperty();
+            FieldInfo backingField = property.GetBackingField();
+
+            // Assert
+            isAutoProperty.Should().BeTrue();
+            backingField.Should().Be(typeof(PropertyStorage).GetField($"<{propertyName}>k__BackingField",
+                BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.Static));
+        }
+
+        [Fact]
+        public void An_inherited_auto_property_uses_the_field_on_its_declaring_type()
+        {
+            // Arrange
+            PropertyInfo property = typeof(InheritedStorage).GetProperty(nameof(PropertyStorage.Value));
+
+            // Act
+            FieldInfo backingField = property.GetBackingField();
+
+            // Assert
+            backingField.Should().Be(typeof(PropertyStorage).GetField("<Value>k__BackingField",
+                BindingFlags.NonPublic | BindingFlags.Instance));
+        }
+
+        [Theory]
+        [InlineData(nameof(PropertyStorage.CustomGetter))]
+        [InlineData(nameof(PropertyStorage.CustomSetter))]
+        public void A_property_using_field_with_a_custom_accessor_has_storage_but_is_not_auto(string propertyName)
+        {
+            // Arrange
+            PropertyInfo property = typeof(PropertyStorage).GetProperty(propertyName);
+
+            // Act
+            bool isAutoProperty = property.IsAutoProperty();
+            FieldInfo backingField = property.GetBackingField();
+
+            // Assert
+            isAutoProperty.Should().BeFalse();
+            backingField.Should().Be(typeof(PropertyStorage).GetField($"<{propertyName}>k__BackingField",
+                BindingFlags.NonPublic | BindingFlags.Instance));
+            backingField.Should().NotBeNull();
+        }
+
+        [Theory]
+        [InlineData(nameof(PropertyStorage.Computed))]
+        [InlineData("Item")]
+        public void Computed_properties_and_indexers_have_no_backing_field(string propertyName)
+        {
+            // Arrange
+            PropertyInfo property = typeof(PropertyStorage).GetProperty(propertyName);
+
+            // Act
+            bool isAutoProperty = property.IsAutoProperty();
+            FieldInfo backingField = property.GetBackingField();
+
+            // Assert
+            isAutoProperty.Should().BeFalse();
+            backingField.Should().BeNull();
+        }
+
+        private class PropertyStorage
+        {
+            public int Value { get; private set; }
+
+            public int ReadOnly { get; } = 1;
+
+            public static int StaticValue { get; set; }
+
+            public int CustomGetter
+            {
+                get => field + 1;
+                set;
+            }
+
+            public int CustomSetter
+            {
+                get;
+                set => field = value + 1;
+            }
+
+            public int Computed => Value + 1;
+
+            public int this[int index] => index;
+        }
+
+        private class InheritedStorage : PropertyStorage;
+    }
+
     public class IsIndexer
     {
         [Fact]

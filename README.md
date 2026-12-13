@@ -85,6 +85,8 @@ To get more metadata from a `PropertyInfo`, you can use extensions methods like:
   whether either the getter or setter matches the criteria
 * `IsInitOnly` to detect C# 9 init-only properties, `IsRequired` to detect the C# 11 `required` modifier,
   and `IsWritable` to see if a property can be assigned outside of an object initializer or constructor
+* `IsAutoProperty` to recognize C# auto-properties, and `GetBackingField` to find the compiler-generated storage
+  for auto-properties and C# 14 properties that use `field`. `GetBackingField` returns `null` if no field is recognized.
 * `GetNullability` and `IsNullableReference` to determine the nullable reference type annotation of the property
 
 Similarly, you can find indexers using `FindIndexers`, conversion operators through `FindImplicitConversionOperators`
@@ -112,6 +114,8 @@ directly on the type you ask for, using the same `MemberKind` visibility flags. 
 always has one), the kind of constructor `Activator.CreateInstance(Type)` requires.
 
 For a `FieldInfo`, you can use `GetNullability` and `IsNullableReference` in the same way as for `PropertyInfo`.
+Use `IsBackingField` to identify C# compiler-generated property storage and `GetBackedProperty` to find the
+corresponding property, or `null` if none is recognized. These helpers do not guess backing fields for other compiler conventions.
 
 For `ParameterInfo`, you can use:
 

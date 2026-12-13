@@ -8,6 +8,7 @@
 using System;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 
 namespace Reflectify;
 
@@ -19,6 +20,45 @@ public static class PropertyInfoExtensions
 internal static class PropertyInfoExtensions
 #endif
 {
+    /// <summary>
+    /// The suffix Roslyn appends to the property name when emitting a backing field.
+    /// </summary>
+    internal const string BackingFieldSuffix = ">k__BackingField";
+
+    /// <summary>
+    /// Returns <see langword="true" /> if the C# compiler generated both the backing field and all accessors
+    /// of a property with a getter, or <see langword="false" /> otherwise.
+    /// </summary>
+    public static bool IsAutoProperty(this PropertyInfo property)
+    {
+        return property.GetMethod?.HasAttribute<CompilerGeneratedAttribute>() == true &&
+               (property.SetMethod is null || property.SetMethod.HasAttribute<CompilerGeneratedAttribute>()) &&
+               property.GetBackingField() is not null;
+    }
+
+#nullable enable annotations
+    /// <summary>
+    /// Returns the C# compiler-generated backing field for the property, or <see langword="null" /> if none is found.
+    /// This also recognizes properties that use the C# 14 <c>field</c> keyword.
+    /// </summary>
+    public static FieldInfo? GetBackingField(this PropertyInfo property)
+    {
+        MethodInfo? accessor = property.GetMethod ?? property.SetMethod;
+        if (accessor is null || property.IsIndexer())
+        {
+            return null;
+        }
+
+        BindingFlags scope = accessor.IsStatic ? BindingFlags.Static : BindingFlags.Instance;
+        FieldInfo? field = property.DeclaringType?.GetField(
+            $"<{property.Name}{BackingFieldSuffix}", BindingFlags.DeclaredOnly | BindingFlags.NonPublic | scope);
+
+        return field is { IsPrivate: true } && field.FieldType == property.PropertyType && field.HasAttribute<CompilerGeneratedAttribute>()
+            ? field
+            : null;
+    }
+#nullable disable annotations
+
     /// <summary>
     /// Returns the property's serialized name when it has a <c>JsonPropertyNameAttribute</c>, or its CLR name otherwise.
     /// </summary>
