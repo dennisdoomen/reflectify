@@ -257,6 +257,19 @@ internal static class ParameterInfoExtensions
     }
 
     /// <summary>
+    /// Determines the nullability of the parameter and its nested array elements and generic type arguments.
+    /// </summary>
+    public static NullabilityDetails GetNullabilityDetails(this ParameterInfo parameter)
+    {
+#if NET6_0_OR_GREATER
+        return NullabilityDetails.FromReflection(new NullabilityInfoContext().Create(parameter));
+#else
+        return NullabilityMetadataReader.GetNullabilityDetails(parameter.ParameterType, parameter.GetCustomAttributesData(),
+            parameter.Member);
+#endif
+    }
+
+    /// <summary>
     /// Returns <see langword="true" /> if the parameter is a <c>params</c> array or collection.
     /// </summary>
     public static bool IsParams(this ParameterInfo parameter)
