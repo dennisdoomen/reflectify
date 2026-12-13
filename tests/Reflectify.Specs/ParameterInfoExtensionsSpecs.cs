@@ -1,6 +1,8 @@
 using System;
 using System.Collections.Generic;
 using System.Reflection;
+using System.Runtime.CompilerServices;
+using System.Runtime.InteropServices;
 using FluentAssertions;
 using JetBrains.Annotations;
 using Xunit;
@@ -9,6 +11,118 @@ namespace Reflectify.Specs;
 
 public class ParameterInfoExtensionsSpecs
 {
+    public class GetFriendlyName
+    {
+        [Fact]
+        public void Parameters_display_their_passing_modifiers_and_top_level_nullability()
+        {
+            // Arrange
+            MethodInfo method = typeof(Example).GetMethod(nameof(Example.Update));
+
+            // Act
+            string name = method.GetFriendlyName();
+
+            // Assert
+            name.Should().Be("Update(ref string? name, in int id, out int? number, ref readonly DateTime date, params int[] values)");
+        }
+
+        [Theory]
+        [InlineData(0, "string? name = null")]
+        [InlineData(1, "string label = \"a\\\"b\\n\"")]
+        [InlineData(2, "bool enabled = true")]
+        [InlineData(3, "DayOfWeek day = DayOfWeek.Monday")]
+        [InlineData(4, "float fraction = 1.5F")]
+        [InlineData(5, "char separator = '\\t'")]
+        public void An_optional_parameter_displays_its_default_as_a_csharp_literal(int position, string expected)
+        {
+            // Arrange
+            ParameterInfo parameter = typeof(Example).GetMethod(nameof(Example.Optional))!.GetParameters()[position];
+
+            // Act
+            string declaration = parameter.GetFriendlyName();
+
+            // Assert
+            declaration.Should().Be(expected);
+        }
+
+        [Fact]
+        public void A_parameter_can_inherit_nullable_context_from_its_method()
+        {
+            // Arrange
+            ParameterInfo parameter = typeof(Example).GetMethod(nameof(Example.AcceptNullable))!.GetParameters()[0];
+
+            // Act
+            string declaration = parameter.GetFriendlyName();
+
+            // Assert
+            declaration.Should().Be("string? name");
+        }
+
+        [Fact]
+        public void A_date_default_is_represented_without_locale_specific_text()
+        {
+            // Arrange
+            ParameterInfo parameter = typeof(Example).GetMethod(nameof(Example.Date))!.GetParameters()[0];
+
+            // Act
+            string declaration = parameter.GetFriendlyName();
+
+            // Assert
+            declaration.Should().Be("DateTime date = default");
+        }
+
+        [Theory]
+        [InlineData(0, "long signed = 1L")]
+        [InlineData(1, "ulong unsigned = 1UL")]
+        [InlineData(2, "uint count = 1U")]
+        [InlineData(3, "double fraction = 1D")]
+        public void Numeric_defaults_include_their_type_suffix(int position, string expected)
+        {
+            // Arrange
+            ParameterInfo parameter = typeof(Example).GetMethod(nameof(Example.Numbers))!.GetParameters()[position];
+
+            // Act
+            string declaration = parameter.GetFriendlyName();
+
+            // Assert
+            declaration.Should().Be(expected);
+        }
+
+#nullable enable annotations
+        private sealed class Example
+        {
+#pragma warning disable AV1553, AV1561, AV1562 // The signatures exercise C# optional defaults and passing modifiers.
+            [UsedImplicitly]
+            public static void Update(ref string? name, in int id, out int? number, ref readonly DateTime date, params int[] values)
+            {
+                number = null;
+            }
+
+            [UsedImplicitly]
+            public static void Optional(string? name = null, string label = "a\"b\n", bool enabled = true,
+                DayOfWeek day = DayOfWeek.Monday, float fraction = 1.5F, char separator = '\t')
+            {
+            }
+
+            [UsedImplicitly]
+            public static void Numbers(long signed = 1L, ulong unsigned = 1UL, uint count = 1U, double fraction = 1D)
+            {
+            }
+#pragma warning restore AV1553, AV1561, AV1562
+
+            [UsedImplicitly]
+            public static void Date([Optional, DateTimeConstant(0)] DateTime date)
+            {
+            }
+
+            [UsedImplicitly]
+            public static void AcceptNullable(string? name)
+            {
+            }
+        }
+#nullable restore annotations
+    }
+
     [Fact]
     public void Can_determine_a_parameter_has_an_attribute()
     {
