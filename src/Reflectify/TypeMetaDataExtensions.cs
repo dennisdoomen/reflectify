@@ -378,6 +378,44 @@ internal static class TypeMetaDataExtensions
                    attribute.AttributeType.FullName == "System.Runtime.CompilerServices.IsReadOnlyAttribute");
     }
 
+    /// <summary>
+    /// Returns <see langword="true" /> if the type is a static class.
+    /// </summary>
+    public static bool IsStaticClass(this Type type)
+    {
+        return type.IsClass && type.IsAbstract && type.IsSealed;
+    }
+
+    /// <summary>
+    /// Returns <see langword="true" /> if the type is an enum marked with <see cref="FlagsAttribute"/>.
+    /// </summary>
+    public static bool IsFlagsEnum(this Type type)
+    {
+        return type.IsEnum && type.IsDefined(typeof(FlagsAttribute), inherit: false);
+    }
+
+    /// <summary>
+    /// Returns <see langword="true" /> if the type is a struct marked as an inline array.
+    /// </summary>
+    public static bool IsInlineArray(this Type type)
+    {
+        return type.IsStruct() &&
+               type.CustomAttributes.Any(attribute =>
+                   attribute.AttributeType.FullName == "System.Runtime.CompilerServices.InlineArrayAttribute");
+    }
+
+    /// <summary>
+    /// Returns <see langword="true" /> for C# 14 extension grouping and marker types, but not for their containing extension class.
+    /// </summary>
+    /// <remarks>
+    /// Uses the special-name flag and the metadata name prefixes emitted by the C# 14 compiler.
+    /// </remarks>
+    public static bool IsExtensionBlock(this Type type)
+    {
+        return type.IsNested && type.IsSpecialName &&
+               (type.Name.StartsWith("<G>$", StringComparison.Ordinal) || type.Name.StartsWith("<M>$", StringComparison.Ordinal));
+    }
+
     private static readonly Regex FileLocalTypeNamePattern = new(@"^<[^>]*>F[0-9A-Fa-f]{64}__", RegexOptions.Compiled,
         TimeSpan.FromSeconds(1));
 
@@ -599,6 +637,37 @@ internal static class TypeMetaDataExtensions
         return typeof(IDictionary).IsAssignableFrom(type)
                || type.GetClosedGenericInterfacesIncludingSelf(typeof(IDictionary<,>)).Length > 0
                || type.GetClosedGenericInterfacesIncludingSelf(typeof(IReadOnlyDictionary<,>)).Length > 0;
+    }
+
+    /// <summary>
+    /// Returns <see langword="true" /> if the type is or implements <see cref="ISet{T}"/> or <c>IReadOnlySet&lt;T&gt;</c>.
+    /// </summary>
+    public static bool IsSet(this Type type)
+    {
+        if (type.GetClosedGenericInterfacesIncludingSelf(typeof(ISet<>)).Length > 0)
+        {
+            return true;
+        }
+
+#if NET5_0_OR_GREATER
+        return type.GetClosedGenericInterfacesIncludingSelf(typeof(IReadOnlySet<>)).Length > 0;
+#else
+        Type readOnlySet = typeof(IReadOnlyCollection<>).Assembly.GetType("System.Collections.Generic.IReadOnlySet`1");
+        return readOnlySet is not null && type.GetClosedGenericInterfacesIncludingSelf(readOnlySet).Length > 0;
+#endif
+    }
+
+    /// <summary>
+    /// Returns <see langword="true" /> if the type is or implements <see cref="IReadOnlyCollection{T}"/>
+    /// without implementing any <see cref="ICollection{T}"/> interface.
+    /// </summary>
+    /// <remarks>
+    /// This check uses type metadata, not the value of <see cref="ICollection{T}.IsReadOnly"/> on an instance.
+    /// </remarks>
+    public static bool IsReadOnlyCollection(this Type type)
+    {
+        return type.GetClosedGenericInterfacesIncludingSelf(typeof(IReadOnlyCollection<>)).Length > 0
+               && type.GetClosedGenericInterfacesIncludingSelf(typeof(ICollection<>)).Length == 0;
     }
 
     /// <summary>
