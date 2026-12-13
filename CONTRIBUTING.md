@@ -62,7 +62,7 @@ Please do:
 * Target the [Pull Request](https://help.github.com/articles/using-pull-requests) at the `main` branch.
 * Follow the style presented in the [Coding Guidelines for C#](https://csharpcodingguidelines.com/).
 * Ensure that changes are covered by a new or existing set of unit tests which follow the Arrange-Act-Assert syntax.
-* Also the code coverage reported by the coveralls must be non-decreasing unless accepted by the authors.
+* Code coverage reported by octocov must not decrease unless accepted by the authors. See the pull request comment or, for forks, the build's job summary.
 * If the contribution changes the public API, ensure that the changes are properly documented and reviewed.
 
 Please do not:
