@@ -8,6 +8,7 @@
 using System;
 using System.Linq;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 
 namespace Reflectify;
 
@@ -25,6 +26,16 @@ internal static class PropertyInfoExtensions
     public static bool IsIndexer(this PropertyInfo member)
     {
         return member.GetIndexParameters().Length != 0;
+    }
+
+    /// <summary>
+    /// Returns whether the property is the compiler-generated <c>EqualityContract</c> of a record class.
+    /// </summary>
+    public static bool IsRecordInfrastructure(this PropertyInfo property)
+    {
+        return property.Name == "EqualityContract" && property.PropertyType == typeof(Type) &&
+            property.GetMethod is { IsPublic: false, IsStatic: false } &&
+            property.HasAttribute<CompilerGeneratedAttribute>() && property.DeclaringType.IsRecordClass();
     }
 
     /// <summary>
