@@ -79,6 +79,54 @@ internal static class TypeMetaDataExtensions
     }
 
     /// <summary>
+    /// Gets the generic arguments of the first match for <paramref name="openGenericType"/> on
+    /// <paramref name="type"/>, its base types, or its implemented or inherited interfaces.
+    /// </summary>
+    /// <param name="type">The type to inspect.</param>
+    /// <param name="openGenericType">The generic type definition to match.</param>
+    /// <param name="typeArguments">
+    /// The matching type's arguments in declaration order, which can include generic parameters,
+    /// or an empty array if no match is found.
+    /// </param>
+    /// <returns><see langword="true"/> if a match is found; otherwise, <see langword="false"/>.</returns>
+    /// <remarks>
+    /// If multiple interfaces match, the first one returned by <see cref="Type.GetInterfaces"/> is used.
+    /// </remarks>
+    /// <exception cref="ArgumentNullException"><paramref name="type"/> or <paramref name="openGenericType"/> is null.</exception>
+    public static bool TryGetGenericArguments(this Type type, Type openGenericType, out Type[] typeArguments)
+    {
+        if (type is null)
+        {
+            throw new ArgumentNullException(nameof(type));
+        }
+
+        if (openGenericType is null)
+        {
+            throw new ArgumentNullException(nameof(openGenericType));
+        }
+
+        Type match = FindMatchingGenericType(type, openGenericType);
+        typeArguments = match?.GetGenericArguments() ?? Type.EmptyTypes;
+        return match is not null;
+    }
+
+    private static Type FindMatchingGenericType(Type type, Type openGenericType)
+    {
+        for (Type candidate = type; candidate is not null; candidate = candidate.BaseType)
+        {
+            if (candidate.IsGenericType && candidate.GetGenericTypeDefinition() == openGenericType)
+            {
+                return candidate;
+            }
+        }
+
+        return openGenericType.IsInterface
+            ? Array.Find(type.GetInterfaces(),
+                candidate => candidate.IsGenericType && candidate.GetGenericTypeDefinition() == openGenericType)
+            : null;
+    }
+
+    /// <summary>
     /// Returns <see langword="true" /> if the type is decorated with the specific <typeparamref name="TAttribute"/>,
     /// or <see langword="false" /> otherwise.
     /// </summary>

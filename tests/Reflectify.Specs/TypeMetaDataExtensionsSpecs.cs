@@ -107,6 +107,78 @@ public class TypeMetaDataExtensionsSpecs
         }
     }
 
+    public class TryGetGenericArguments
+    {
+        [Fact]
+        public void A_matching_type_returns_its_arguments_in_declaration_order()
+        {
+            // Act
+            bool found = typeof(Dictionary<string, int>).TryGetGenericArguments(typeof(Dictionary<,>), out Type[] arguments);
+
+            // Assert
+            found.Should().BeTrue();
+            arguments.Should().Equal(typeof(string), typeof(int));
+        }
+
+        [Theory]
+        [InlineData(typeof(IndirectlyDerivedFromOpenGeneric), typeof(OpenGenericClass<>))]
+        [InlineData(typeof(IClosedGenericInterface), typeof(IOpenGenericInterface<>))]
+        [InlineData(typeof(TypeImplementingClosedGenericInterface), typeof(IOpenGenericInterface<>))]
+        [InlineData(typeof(IOpenGenericInterface<string>), typeof(IOpenGenericInterface<>))]
+        public void A_match_in_the_type_hierarchy_returns_its_arguments(Type type, Type openGenericType)
+        {
+            // Act
+            bool found = type.TryGetGenericArguments(openGenericType, out Type[] arguments);
+
+            // Assert
+            found.Should().BeTrue();
+            arguments.Should().Equal(typeof(string));
+        }
+
+        [Fact]
+        public void An_open_type_can_return_its_generic_parameter_as_an_argument()
+        {
+            // Arrange
+            Type type = typeof(List<>);
+
+            // Act
+            bool found = type.TryGetGenericArguments(typeof(IEnumerable<>), out Type[] arguments);
+
+            // Assert
+            found.Should().BeTrue();
+            arguments.Should().Equal(type.GetGenericArguments());
+        }
+
+        [Fact]
+        public void Multiple_matching_interfaces_return_the_first_match_in_reflection_order()
+        {
+            // Arrange
+            Type type = typeof(TypeImplementingMultipleMatchingInterfaces);
+            Type expectedArgument = type.GetInterfaces()[0].GetGenericArguments()[0];
+
+            // Act
+            bool found = type.TryGetGenericArguments(typeof(IOpenGenericInterface<>), out Type[] arguments);
+
+            // Assert
+            found.Should().BeTrue();
+            arguments.Should().Equal(expectedArgument);
+        }
+
+        [Theory]
+        [InlineData(typeof(SomeOtherClass), typeof(OpenGenericClass<>))]
+        [InlineData(typeof(DerivedFromOpenGeneric), typeof(IOpenGenericInterface<>))]
+        [InlineData(typeof(DerivedFromOpenGeneric), typeof(OpenGenericClass<string>))]
+        public void A_missing_match_returns_no_arguments(Type type, Type openGenericType)
+        {
+            // Act
+            bool found = type.TryGetGenericArguments(openGenericType, out Type[] arguments);
+
+            // Assert
+            found.Should().BeFalse();
+            arguments.Should().BeEmpty();
+        }
+    }
+
     public class HasAttribute
     {
         [Fact]
@@ -1960,6 +2032,10 @@ public class TypeMetaDataExtensionsSpecs
     {
     }
 
+    private class IndirectlyDerivedFromOpenGeneric : DerivedFromOpenGeneric
+    {
+    }
+
     private class SomeOtherClass
     {
     }
@@ -1977,6 +2053,10 @@ public class TypeMetaDataExtensionsSpecs
     }
 
     private class TypeImplementingClosedGenericInterface : IClosedGenericInterface, IAnotherClosedGenericInterface
+    {
+    }
+
+    private class TypeImplementingMultipleMatchingInterfaces : IOpenGenericInterface<string>, IOpenGenericInterface<int>
     {
     }
 
