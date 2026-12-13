@@ -1241,6 +1241,72 @@ public class TypeMetaDataExtensionsSpecs
             // Assert
             result.Should().BeNull();
         }
+
+        [Fact]
+        public void A_struct_default_does_not_run_its_parameterless_constructor()
+        {
+            // Act
+            object result = typeof(StructWithConstructor).GetDefaultValue();
+
+            // Assert
+            result.Should().Be(default(StructWithConstructor));
+        }
+
+        [Theory]
+        [InlineData(typeof(List<>))]
+        [InlineData(typeof(Nullable<>))]
+        [InlineData(typeof(void))]
+        [InlineData(typeof(RefStruct))]
+        public void Types_without_a_boxable_default_are_rejected(Type type)
+        {
+            // Act
+            Action act = () => type.GetDefaultValue();
+
+            // Assert
+            act.Should().ThrowExactly<ArgumentException>().WithParameterName(nameof(type));
+        }
+
+        [Theory]
+        [InlineData(true)]
+        [InlineData(false)]
+        public void Pointers_and_byrefs_are_rejected(bool isPointer)
+        {
+            // Arrange
+            Type type = isPointer ? typeof(int).MakePointerType() : typeof(int).MakeByRefType();
+
+            // Act
+            Action act = () => type.GetDefaultValue();
+
+            // Assert
+            act.Should().ThrowExactly<ArgumentException>().WithParameterName(nameof(type));
+        }
+
+        [Fact]
+        public void A_type_is_required()
+        {
+            // Arrange
+            Type type = null;
+
+            // Act
+            Action act = () => type.GetDefaultValue();
+
+            // Assert
+            act.Should().ThrowExactly<ArgumentNullException>().WithParameterName(nameof(type));
+        }
+
+        private readonly struct StructWithConstructor
+        {
+            public StructWithConstructor()
+            {
+                Value = 42;
+            }
+
+            public int Value { get; }
+        }
+
+        private ref struct RefStruct
+        {
+        }
     }
 
     public class GetFriendlyName

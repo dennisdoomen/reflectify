@@ -137,6 +137,7 @@ Additionally, Reflectify offers some helpers such as
 
 * `NullableOrActualType` to get the actual type of a nullable type or the type itself if it's not nullable.
 * `GetDefaultValue` to get what `default(T)` would return for a `Type`, e.g. `0` for `int` and `null` for `string` or `int?`.
+  It does not run struct constructors and throws `ArgumentException` for open generic types, `void`, pointers, byrefs, and ref structs.
 * `GetConstants<T>` to get the values of the public `const` and `static readonly` fields of type `T`, including those
   of base classes. This is useful for classes that act like an enum.
 * `GetMemberInfo` and `GetPropertyInfo` to get the member selected by an expression like `x => x.Name`.

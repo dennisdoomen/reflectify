@@ -3,9 +3,15 @@
 #pragma warning disable
 #endif
 
-#nullable disable
+#nullable enable
 
 using System;
+#if NET5_0_OR_GREATER
+using System.Runtime.CompilerServices;
+#else
+using System.Linq;
+using System.Runtime.Serialization;
+#endif
 
 namespace Reflectify;
 
@@ -38,8 +44,38 @@ internal static class TypeExtensions
     /// Unlike other <c>Get</c> methods, this can return <see langword="null" />, because that is the actual default
     /// value of a reference type, not an indication that something could not be found.
     /// </remarks>
-    public static object GetDefaultValue(this Type type)
+    /// <exception cref="ArgumentNullException"><paramref name="type"/> is <see langword="null" />.</exception>
+    /// <exception cref="ArgumentException">
+    /// The type is open, is <see cref="void"/>, or its values cannot be returned as objects.
+    /// </exception>
+    public static object? GetDefaultValue(this Type type)
     {
-        return type.IsValueType ? Activator.CreateInstance(type) : null;
+        if (type is null)
+        {
+            throw new ArgumentNullException(nameof(type));
+        }
+
+        if (type.ContainsGenericParameters || type == typeof(void) || type.IsPointer || type.IsByRef || IsUnboxable(type))
+        {
+            throw new ArgumentException($"The default value of '{type}' cannot be returned as an object.", nameof(type));
+        }
+
+#if NET5_0_OR_GREATER
+        return type.IsValueType && Nullable.GetUnderlyingType(type) is null ? RuntimeHelpers.GetUninitializedObject(type) : null;
+#else
+        return type.IsValueType && Nullable.GetUnderlyingType(type) is null ? FormatterServices.GetUninitializedObject(type) : null;
+#endif
+    }
+
+    private static bool IsUnboxable(Type type)
+    {
+#if NET8_0_OR_GREATER
+        return type.IsFunctionPointer || type.IsRefStruct();
+#elif NET5_0_OR_GREATER
+        return type.IsRefStruct();
+#else
+        return type.IsValueType && type.GetCustomAttributesData().Any(attribute =>
+            attribute.AttributeType.FullName == "System.Runtime.CompilerServices.IsByRefLikeAttribute");
+#endif
     }
 }
