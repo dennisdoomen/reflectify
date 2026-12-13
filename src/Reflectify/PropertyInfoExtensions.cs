@@ -104,6 +104,30 @@ internal static class PropertyInfoExtensions
     }
 
     /// <summary>
+    /// Returns <see langword="true" /> if either accessor has the CLR virtual flag, even if it cannot be overridden.
+    /// </summary>
+    public static bool IsVirtual(this PropertyInfo prop)
+    {
+        return prop.GetMethod is { IsVirtual: true } || prop.SetMethod is { IsVirtual: true };
+    }
+
+    /// <summary>
+    /// Returns <see langword="true" /> if either accessor is static.
+    /// </summary>
+    public static bool IsStatic(this PropertyInfo prop)
+    {
+        return prop.GetMethod is { IsStatic: true } || prop.SetMethod is { IsStatic: true };
+    }
+
+    /// <summary>
+    /// Returns <see langword="true" /> if either accessor overrides a base class accessor.
+    /// </summary>
+    public static bool IsOverride(this PropertyInfo prop)
+    {
+        return prop.GetMethod?.IsOverride() is true || prop.SetMethod?.IsOverride() is true;
+    }
+
+    /// <summary>
     /// Returns <see langword="true" /> if the property is a C# 9 init-only property (i.e. it can only be
     /// assigned through an object initializer or from within a constructor), or <see langword="false" /> otherwise.
     /// </summary>

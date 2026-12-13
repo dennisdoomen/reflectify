@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.ComponentModel;
 using System.Globalization;
@@ -72,6 +73,40 @@ public class PropertyInfoExtensionsSpecs
             [Description("Not a serializer name")]
             public string Name { get; set; }
         }
+    }
+
+    [Theory]
+    [InlineData(typeof(BaseAccessors), nameof(BaseAccessors.Value), AccessorFlags.Virtual)]
+    [InlineData(typeof(DerivedAccessors), nameof(BaseAccessors.Value), AccessorFlags.Virtual | AccessorFlags.Override)]
+    [InlineData(typeof(BaseAccessors), nameof(BaseAccessors.WriteOnly), AccessorFlags.Static)]
+    public void A_property_is_classified_by_its_available_accessors(Type type, string name, AccessorFlags expected)
+    {
+        // Arrange
+        PropertyInfo property = type.GetProperty(name);
+
+        // Act
+        var result = (property.IsVirtual(), property.IsStatic(), property.IsOverride());
+
+        // Assert
+        result.Should().Be((expected.HasFlag(AccessorFlags.Virtual), expected.HasFlag(AccessorFlags.Static),
+            expected.HasFlag(AccessorFlags.Override)));
+    }
+
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
+    private class BaseAccessors
+    {
+        public virtual int Value => 1;
+
+        public static int WriteOnly
+        {
+            set { }
+        }
+    }
+
+    [UsedImplicitly(ImplicitUseTargetFlags.WithMembers)]
+    private sealed class DerivedAccessors : BaseAccessors
+    {
+        public sealed override int Value => 2;
     }
 
     public class IsIndexer

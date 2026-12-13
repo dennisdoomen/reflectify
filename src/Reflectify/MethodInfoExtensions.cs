@@ -5,7 +5,9 @@
 
 #nullable disable
 
+using System.Linq;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 
 namespace Reflectify;
 
@@ -28,5 +30,42 @@ internal static class MethodInfoExtensions
 #else
         return method.Name.IndexOf('.') != -1;
 #endif
+    }
+
+    /// <summary>
+    /// Returns <see langword="true" /> if the method has compiler metadata for an async state machine.
+    /// Returning a task without the <see langword="async" /> modifier does not make a method async.
+    /// Async iterators have separate metadata and are detected by <see cref="IsIterator"/>.
+    /// </summary>
+    public static bool IsAsync(this MethodInfo method)
+    {
+        return method.HasAttribute<AsyncStateMachineAttribute>();
+    }
+
+    /// <summary>
+    /// Returns <see langword="true" /> if the method is a synchronous or asynchronous iterator.
+    /// </summary>
+    public static bool IsIterator(this MethodInfo method)
+    {
+        // AsyncIteratorStateMachineAttribute can be polyfilled by the assembly declaring the iterator.
+        return method.HasAttribute<IteratorStateMachineAttribute>() ||
+               method.CustomAttributes.Any(attribute =>
+                   attribute.AttributeType.FullName == "System.Runtime.CompilerServices.AsyncIteratorStateMachineAttribute");
+    }
+
+    /// <summary>
+    /// Returns <see langword="true" /> if the method is declared as an extension method.
+    /// </summary>
+    public static bool IsExtensionMethod(this MethodInfo method)
+    {
+        return method.HasAttribute<ExtensionAttribute>();
+    }
+
+    /// <summary>
+    /// Returns <see langword="true" /> if the method's base definition is declared on a different type.
+    /// </summary>
+    public static bool IsOverride(this MethodInfo method)
+    {
+        return method.GetBaseDefinition().DeclaringType != method.DeclaringType;
     }
 }
