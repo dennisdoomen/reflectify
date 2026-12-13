@@ -78,6 +78,18 @@ internal static class PropertyInfoExtensions
     }
 
     /// <summary>
+    /// Renders a property as its declaring type and name, or an indexer as <c>this[...]</c> with its parameters.
+    /// </summary>
+    public static string GetFriendlyName(this PropertyInfo property)
+    {
+        ParameterInfo[] indices = property.GetIndexParameters();
+
+        return indices.Length == 0
+            ? $"{property.DeclaringType.GetFriendlyName()}.{property.Name}"
+            : $"this[{string.Join(", ", indices.Select(parameter => parameter.GetFriendlyName()))}]";
+    }
+
+    /// <summary>
     /// Returns <see langword="true" /> if the property is an indexer, or <see langword="false" /> otherwise.
     /// </summary>
     public static bool IsIndexer(this PropertyInfo member)

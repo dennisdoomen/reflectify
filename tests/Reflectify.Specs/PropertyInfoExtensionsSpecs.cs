@@ -208,6 +208,45 @@ public class PropertyInfoExtensionsSpecs
         private class InheritedStorage : PropertyStorage;
     }
 
+    public class GetFriendlyName
+    {
+        [Fact]
+        public void A_property_is_qualified_by_its_declaring_type()
+        {
+            // Arrange
+            PropertyInfo property = typeof(Customer).GetProperty(nameof(Customer.Name));
+
+            // Act
+            string name = property.GetFriendlyName();
+
+            // Assert
+            name.Should().Be("PropertyInfoExtensionsSpecs.GetFriendlyName.Customer.Name");
+        }
+
+        [Fact]
+        public void An_indexer_displays_its_parameters_instead_of_its_metadata_name()
+        {
+            // Arrange
+            PropertyInfo property = typeof(Customer).GetProperty("Item");
+
+            // Act
+            string name = property.GetFriendlyName();
+
+            // Assert
+            name.Should().Be("this[int index, string? name]");
+        }
+
+#nullable enable annotations
+        private sealed class Customer
+        {
+            [UsedImplicitly]
+            public string Name => "";
+
+            public string this[int index, string? name] => "";
+        }
+#nullable restore annotations
+    }
+
     public class IsIndexer
     {
         [Fact]

@@ -168,6 +168,12 @@ nullable reference type metadata for reference types, and treats value types con
 `GetNullability() == Nullability.Nullable`. On .NET 6 and later this is backed by `NullabilityInfoContext`; on older
 targets it's determined by reading the compiler's `NullableAttribute`/`NullableContextAttribute` metadata directly.
 
+`GetFriendlyName` also formats reflection members for diagnostic messages: methods and constructors as signatures
+(`Find<T>(int id, string? name)`), properties as `Customer.Name`, and indexers as `this[int index]`. Formatting
+a parameter directly includes its passing modifier, top-level nullability and default value, for example
+`ref readonly Point point`, `params int[] values`, or `string? name = null`.
+Defaults without a practical C# literal, such as metadata-provided `DateTime` values, are displayed as `default`.
+
 ## Download
 
 This library is available as [a NuGet package](https://www.nuget.org/packages/Reflectify) on https://nuget.org. To install it, use the following command-line:

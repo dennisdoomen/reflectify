@@ -114,6 +114,51 @@ public class MethodInfoExtensionsSpecs
         public new virtual string Format() => "new";
     }
 
+    public class GetFriendlyName
+    {
+        [Fact]
+        public void A_generic_method_displays_type_parameters_and_parameter_declarations()
+        {
+            // Arrange
+            MethodBase method = typeof(Customer).GetMethod(nameof(Customer.Find));
+
+            // Act
+            string name = method.GetFriendlyName();
+
+            // Assert
+            name.Should().Be("Find<T>(int id, string? name)");
+        }
+
+        [Fact]
+        public void A_constructor_displays_the_type_name_without_clr_arity()
+        {
+            // Arrange
+            MethodBase constructor = typeof(Customer<int>).GetConstructor([typeof(int)]);
+
+            // Act
+            string name = constructor.GetFriendlyName();
+
+            // Assert
+            name.Should().Be("Customer(int id)");
+        }
+
+#nullable enable annotations
+        private sealed class Customer
+        {
+            [UsedImplicitly]
+            public static T Find<T>(int id, string? name) => default;
+        }
+#nullable restore annotations
+
+        private sealed class Customer<T>
+        {
+            [UsedImplicitly]
+            public Customer(T id)
+            {
+            }
+        }
+    }
+
     public class IsExplicitlyImplemented
     {
         [Fact]

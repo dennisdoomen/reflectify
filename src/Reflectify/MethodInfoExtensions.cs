@@ -20,6 +20,23 @@ internal static class MethodInfoExtensions
 #endif
 {
     /// <summary>
+    /// Renders a method or constructor name with its generic arguments and parameter declarations in C# style.
+    /// </summary>
+    public static string GetFriendlyName(this MethodBase method)
+    {
+        string name = method is ConstructorInfo ? method.DeclaringType.GetNonGenericName() : method.Name;
+
+        if (method.IsGenericMethod)
+        {
+            string arguments = string.Join(", ", method.GetGenericArguments().Select(type => type.GetFriendlyName()));
+            name += $"<{arguments}>";
+        }
+
+        string parameters = string.Join(", ", method.GetParameters().Select(parameter => parameter.GetFriendlyName()));
+        return $"{name}({parameters})";
+    }
+
+    /// <summary>
     /// Returns <see langword="true" /> if the method is explicitly implemented on the
     /// <see cref="MemberInfo.DeclaringType"/>, or <see langword="false" /> otherwise.
     /// </summary>

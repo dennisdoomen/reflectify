@@ -6,6 +6,7 @@
 #nullable disable
 
 using System;
+using System.Globalization;
 using System.Linq;
 using System.Reflection;
 
@@ -19,6 +20,104 @@ public static class ParameterInfoExtensions
 internal static class ParameterInfoExtensions
 #endif
 {
+    /// <summary>
+    /// Renders a parameter declaration in C# style, including its modifier, top-level nullability and default value.
+    /// </summary>
+    public static string GetFriendlyName(this ParameterInfo parameter)
+    {
+        Type type = GetParameterElementType(parameter);
+        string typeName = type.GetFriendlyName();
+
+        if (!type.IsValueType && parameter.GetNullability() == Nullability.Nullable)
+        {
+            typeName += "?";
+        }
+
+        string name = string.IsNullOrEmpty(parameter.Name) ? "" : $" {parameter.Name}";
+        string declaration = $"{GetPassingModifier(parameter)}{typeName}{name}";
+        return parameter.HasDefaultValue ? $"{declaration} = {FormatDefaultValue(type, parameter.DefaultValue)}" : declaration;
+    }
+
+    private static Type GetParameterElementType(ParameterInfo parameter)
+    {
+        Type type = parameter.ParameterType;
+        return type.IsByRef ? type.GetElementType() : type;
+    }
+
+    private static string GetPassingModifier(ParameterInfo parameter)
+    {
+        if (!parameter.ParameterType.IsByRef)
+        {
+            return parameter.HasAttribute<ParamArrayAttribute>() ? "params " : "";
+        }
+
+        if (parameter.GetCustomAttributesData().Any(attribute =>
+                attribute.AttributeType.FullName == "System.Runtime.CompilerServices.RequiresLocationAttribute"))
+        {
+            return "ref readonly ";
+        }
+
+        return parameter.IsOut ? "out " : parameter.IsIn ? "in " : "ref ";
+    }
+
+    private static string FormatDefaultValue(Type type, object value)
+    {
+        return value switch
+        {
+            null => type.IsValueType && !type.IsNullable() ? "default" : "null",
+            bool boolean => boolean ? "true" : "false",
+            string text => $"\"{EscapeLiteral(text, '"')}\"",
+            char character => $"'{EscapeLiteral(character.ToString(), '\'')}'",
+            Enum constant => FormatEnumConstant(constant),
+            float number => FormatFloatingPoint(number, "float", number.ToString("R", CultureInfo.InvariantCulture) + "F"),
+            double number => FormatFloatingPoint(number, "double", number.ToString("R", CultureInfo.InvariantCulture) + "D"),
+            decimal number => number.ToString(CultureInfo.InvariantCulture) + "M",
+            long number => number.ToString(CultureInfo.InvariantCulture) + "L",
+            ulong number => number.ToString(CultureInfo.InvariantCulture) + "UL",
+            uint number => number.ToString(CultureInfo.InvariantCulture) + "U",
+            byte or sbyte or short or ushort or int => Convert.ToString(value, CultureInfo.InvariantCulture),
+            _ => "default"
+        };
+    }
+
+    private static string FormatEnumConstant(Enum value)
+    {
+        Type enumType = value.GetType();
+        string typeName = enumType.GetFriendlyName();
+        string name = Enum.GetName(enumType, value);
+
+        return name is null ? $"({typeName}){value:D}" : $"{typeName}.{name}";
+    }
+
+    private static string FormatFloatingPoint(double number, string typeName, string formattedNumber)
+    {
+        if (double.IsNaN(number))
+        {
+            return $"{typeName}.NaN";
+        }
+
+        if (double.IsInfinity(number))
+        {
+            return number > 0 ? $"{typeName}.PositiveInfinity" : $"{typeName}.NegativeInfinity";
+        }
+
+        return formattedNumber;
+    }
+
+    private static string EscapeLiteral(string text, char quote)
+    {
+        return string.Concat(text.Select(character => character switch
+        {
+            '\\' => "\\\\",
+            '\n' => "\\n",
+            '\r' => "\\r",
+            '\t' => "\\t",
+            _ when character == quote => $"\\{character}",
+            _ when char.IsControl(character) || character is '\u2028' or '\u2029' => $"\\u{(int)character:X4}",
+            _ => character.ToString()
+        }));
+    }
+
     /// <summary>
     /// Returns <see langword="true" /> if the parameter is decorated with the specific <typeparamref name="TAttribute"/>,
     /// or <see langword="false" /> otherwise.
@@ -118,7 +217,7 @@ internal static class ParameterInfoExtensions
     /// </summary>
     public static Nullability GetNullability(this ParameterInfo parameter)
     {
-        Type parameterType = parameter.ParameterType;
+        Type parameterType = GetParameterElementType(parameter);
 
         Type actualType = parameterType.NullableOrActualType();
 
@@ -143,7 +242,7 @@ internal static class ParameterInfoExtensions
         };
 #else
         return NullabilityMetadataReader.GetNullability(parameterType, parameter.GetCustomAttributes(inherit: false),
-            parameter.Member.DeclaringType);
+            parameter.Member.DeclaringType, parameter.Member);
 #endif
     }
 

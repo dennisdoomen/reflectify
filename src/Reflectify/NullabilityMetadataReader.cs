@@ -45,7 +45,9 @@ internal static class NullabilityMetadataReader
     /// <param name="memberType">The type of the property, field or parameter.</param>
     /// <param name="memberAttributes">The custom attributes declared directly on the member.</param>
     /// <param name="declaringType">The type that declares the member, used to walk outward for the ambient nullable context.</param>
-    public static Nullability GetNullability(Type memberType, object[] memberAttributes, Type declaringType)
+    /// <param name="contextMember">The member to check for a local nullable context before checking the declaring type.</param>
+    public static Nullability GetNullability(Type memberType, object[] memberAttributes, Type declaringType,
+        MemberInfo contextMember = null)
     {
         if (memberType is null)
         {
@@ -66,7 +68,9 @@ internal static class NullabilityMetadataReader
             return Nullability.NotNull;
         }
 
-        byte? flag = GetNullableAttributeFlag(memberAttributes) ?? GetAmbientNullableContextFlag(declaringType);
+        byte? flag = GetNullableAttributeFlag(memberAttributes)
+            ?? GetNullableContextFlag(contextMember?.GetCustomAttributes(inherit: false) ?? Array.Empty<object>())
+            ?? GetAmbientNullableContextFlag(declaringType);
 
         return MapFlag(flag);
     }
