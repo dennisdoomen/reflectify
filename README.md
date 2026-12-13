@@ -74,6 +74,7 @@ and if you need the members, use `GetMembers`. You can also request individual m
 
 To get more metadata from a `PropertyInfo`, you can use extensions methods like:
 
+* `GetSerializedName` to read the name specified by System.Text.Json's `JsonPropertyName` attribute, or the CLR name if none is set.
 * `IsExplictlyImplemented`
 * `IsIndexer`
 * `HasAttribute` and `HasAttributeInHierarchy`, with an optional predicate to filter on attribute properties.

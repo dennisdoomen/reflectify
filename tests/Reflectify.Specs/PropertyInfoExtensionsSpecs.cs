@@ -1,6 +1,10 @@
 using System.Collections.Generic;
+using System.ComponentModel;
 using System.Globalization;
 using System.Reflection;
+#if NET8_0_OR_GREATER
+using System.Text.Json.Serialization;
+#endif
 using FluentAssertions;
 using JetBrains.Annotations;
 using Xunit;
@@ -9,6 +13,67 @@ namespace Reflectify.Specs;
 
 public class PropertyInfoExtensionsSpecs
 {
+    public class GetSerializedName
+    {
+#if NET8_0_OR_GREATER
+        [Fact]
+        public void Returns_the_json_property_name_when_specified()
+        {
+            // Arrange
+            PropertyInfo property = typeof(ClassWithJsonPropertyName).GetProperty(nameof(ClassWithJsonPropertyName.Name));
+
+            // Act
+            string result = property.GetSerializedName();
+
+            // Assert
+            result.Should().Be("displayName");
+        }
+
+        private sealed class ClassWithJsonPropertyName
+        {
+            [JsonPropertyName("displayName")]
+            public string Name { get; set; }
+        }
+#endif
+
+        [Fact]
+        public void Returns_the_property_name_when_no_serializer_name_is_specified()
+        {
+            // Arrange
+            PropertyInfo property = typeof(ClassWithDefaultName).GetProperty(nameof(ClassWithDefaultName.Name));
+
+            // Act
+            string result = property.GetSerializedName();
+
+            // Assert
+            result.Should().Be(nameof(ClassWithDefaultName.Name));
+        }
+
+        private sealed class ClassWithDefaultName
+        {
+            public string Name { get; set; }
+        }
+
+        [Fact]
+        public void Ignores_attributes_that_do_not_specify_a_serializer_name()
+        {
+            // Arrange
+            PropertyInfo property = typeof(ClassWithUnrelatedAttribute).GetProperty(nameof(ClassWithUnrelatedAttribute.Name));
+
+            // Act
+            string result = property.GetSerializedName();
+
+            // Assert
+            result.Should().Be(nameof(ClassWithUnrelatedAttribute.Name));
+        }
+
+        private sealed class ClassWithUnrelatedAttribute
+        {
+            [Description("Not a serializer name")]
+            public string Name { get; set; }
+        }
+    }
+
     public class IsIndexer
     {
         [Fact]
