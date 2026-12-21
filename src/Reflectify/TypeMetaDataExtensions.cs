@@ -18,7 +18,7 @@ using System.Threading.Tasks;
 namespace Reflectify;
 
 #if REFLECTIFY_COMPILE
-public static class TypeMetaDataExtensions
+public static partial class TypeMetaDataExtensions
 #else
 [global::Microsoft.CodeAnalysis.Embedded]
 [global::System.Diagnostics.DebuggerNonUserCode]
@@ -528,8 +528,13 @@ internal static class TypeMetaDataExtensions
                (type.Name.StartsWith("<G>$", StringComparison.Ordinal) || type.Name.StartsWith("<M>$", StringComparison.Ordinal));
     }
 
+#if NET7_0_OR_GREATER
+    [GeneratedRegex(@"^<[^>]*>F[0-9A-Fa-f]{64}__", RegexOptions.None, matchTimeoutMilliseconds: 1000)]
+    private static partial Regex FileLocalTypeNamePattern();
+#else
     private static readonly Regex FileLocalTypeNamePattern = new(@"^<[^>]*>F[0-9A-Fa-f]{64}__", RegexOptions.Compiled,
         TimeSpan.FromSeconds(1));
+#endif
 
     /// <summary>
     /// Returns <see langword="true" /> if the type is a C# 11 <see langword="file" />-local type, or
@@ -544,7 +549,11 @@ internal static class TypeMetaDataExtensions
     /// </remarks>
     public static bool IsFileLocal(this Type type)
     {
+#if NET7_0_OR_GREATER
+        return FileLocalTypeNamePattern().IsMatch(type.Name);
+#else
         return FileLocalTypeNamePattern.IsMatch(type.Name);
+#endif
     }
 
     /// <summary>
