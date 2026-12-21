@@ -34,7 +34,7 @@ internal static class FieldInfoExtensions
     public static PropertyInfo? GetBackedProperty(this FieldInfo field)
     {
         string name = field.Name;
-        string suffix = PropertyInfoExtensions.BackingFieldSuffix;
+        const string suffix = PropertyInfoExtensions.BackingFieldSuffix;
         if (!field.IsPrivate || name.Length <= suffix.Length + 1 || name[0] != '<' ||
             !name.EndsWith(suffix, StringComparison.Ordinal) || !field.HasAttribute<CompilerGeneratedAttribute>())
         {
