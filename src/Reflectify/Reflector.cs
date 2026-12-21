@@ -417,7 +417,8 @@ internal sealed class Reflector(Type typeToReflect, MemberKind kind)
 
         public void AddExplicitlyImplemented(PropertyInfo property)
         {
-            var name = property.Name.Split('.').Last();
+            var nameParts = property.Name.Split('.');
+            var name = nameParts[nameParts.Length - 1];
 
             Add(name, property, PropertyKind.ExplicitlyImplemented);
         }
@@ -483,7 +484,8 @@ internal sealed class Reflector(Type typeToReflect, MemberKind kind)
 
         public void AddExplicitlyImplemented(EventInfo @event)
         {
-            var name = @event.Name.Split('.').Last();
+            var nameParts = @event.Name.Split('.');
+            var name = nameParts[nameParts.Length - 1];
 
             Add(name, @event, EventKind.ExplicitlyImplemented);
         }
@@ -543,7 +545,8 @@ internal sealed class Reflector(Type typeToReflect, MemberKind kind)
 
         public void AddExplicitlyImplemented(MethodInfo method)
         {
-            var name = method.Name.Split('.').Last();
+            var nameParts = method.Name.Split('.');
+            var name = nameParts[nameParts.Length - 1];
 
             Add(GetSignature(name, method), method, MethodKind.ExplicitlyImplemented);
         }
