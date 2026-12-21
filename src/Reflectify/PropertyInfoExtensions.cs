@@ -186,7 +186,7 @@ internal static class PropertyInfoExtensions
     /// </summary>
     public static bool IsOverride(this PropertyInfo prop)
     {
-        return prop.GetMethod?.IsOverride() is true || prop.SetMethod?.IsOverride() is true;
+        return prop.GetMethod?.IsOverride() == true || prop.SetMethod?.IsOverride() == true;
     }
 
     /// <summary>
