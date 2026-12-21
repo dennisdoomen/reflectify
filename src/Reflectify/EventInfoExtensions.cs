@@ -97,6 +97,6 @@ internal static class EventInfoExtensions
     /// </summary>
     public static bool IsOverride(this EventInfo eventInfo)
     {
-        return eventInfo.AddMethod?.IsOverride() is true || eventInfo.RemoveMethod?.IsOverride() is true;
+        return eventInfo.AddMethod?.IsOverride() == true || eventInfo.RemoveMethod?.IsOverride() == true;
     }
 }
