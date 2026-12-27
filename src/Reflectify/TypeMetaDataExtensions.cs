@@ -756,8 +756,8 @@ internal static partial class TypeMetaDataExtensions
     public static bool IsDictionary(this Type type)
     {
         return typeof(IDictionary).IsAssignableFrom(type)
-               || type.GetClosedGenericInterfacesIncludingSelf(typeof(IDictionary<,>)).Length > 0
-               || type.GetClosedGenericInterfacesIncludingSelf(typeof(IReadOnlyDictionary<,>)).Length > 0;
+               || FindMatchingGenericType(type, typeof(IDictionary<,>)) is not null
+               || FindMatchingGenericType(type, typeof(IReadOnlyDictionary<,>)) is not null;
     }
 
     /// <summary>
@@ -765,16 +765,16 @@ internal static partial class TypeMetaDataExtensions
     /// </summary>
     public static bool IsSet(this Type type)
     {
-        if (type.GetClosedGenericInterfacesIncludingSelf(typeof(ISet<>)).Length > 0)
+        if (FindMatchingGenericType(type, typeof(ISet<>)) is not null)
         {
             return true;
         }
 
 #if NET5_0_OR_GREATER
-        return type.GetClosedGenericInterfacesIncludingSelf(typeof(IReadOnlySet<>)).Length > 0;
+        return FindMatchingGenericType(type, typeof(IReadOnlySet<>)) is not null;
 #else
         Type readOnlySet = typeof(IReadOnlyCollection<>).Assembly.GetType("System.Collections.Generic.IReadOnlySet`1");
-        return readOnlySet is not null && type.GetClosedGenericInterfacesIncludingSelf(readOnlySet).Length > 0;
+        return readOnlySet is not null && FindMatchingGenericType(type, readOnlySet) is not null;
 #endif
     }
 
@@ -787,8 +787,8 @@ internal static partial class TypeMetaDataExtensions
     /// </remarks>
     public static bool IsReadOnlyCollection(this Type type)
     {
-        return type.GetClosedGenericInterfacesIncludingSelf(typeof(IReadOnlyCollection<>)).Length > 0
-               && type.GetClosedGenericInterfacesIncludingSelf(typeof(ICollection<>)).Length == 0;
+        return FindMatchingGenericType(type, typeof(IReadOnlyCollection<>)) is not null
+               && FindMatchingGenericType(type, typeof(ICollection<>)) is null;
     }
 
     /// <summary>
@@ -806,8 +806,8 @@ internal static partial class TypeMetaDataExtensions
     /// </remarks>
     public static bool TryGetDictionaryTypes(this Type type, out Type keyType, out Type valueType)
     {
-        Type match = type.GetClosedGenericInterfacesIncludingSelf(typeof(IDictionary<,>)).FirstOrDefault()
-                      ?? type.GetClosedGenericInterfacesIncludingSelf(typeof(IReadOnlyDictionary<,>)).FirstOrDefault();
+        Type match = FindMatchingGenericType(type, typeof(IDictionary<,>))
+            ?? FindMatchingGenericType(type, typeof(IReadOnlyDictionary<,>));
 
         if (match is not null)
         {
