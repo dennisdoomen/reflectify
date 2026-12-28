@@ -194,7 +194,7 @@ internal static class ParameterInfoExtensions
     public static TAttribute[] GetMatchingAttributes<TAttribute>(this ParameterInfo parameter)
         where TAttribute : Attribute
     {
-        return parameter.GetCustomAttributes<TAttribute>(inherit: false).ToArray();
+        return (TAttribute[])Attribute.GetCustomAttributes(parameter, typeof(TAttribute), inherit: false);
     }
 
     /// <summary>
