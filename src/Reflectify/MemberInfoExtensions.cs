@@ -105,7 +105,7 @@ internal static class MemberInfoExtensions
         // Do not use MemberInfo.IsDefined
         // There is an issue with PropertyInfo and EventInfo preventing the inherit option to work.
         // https://github.com/dotnet/runtime/issues/30219
-        return Attribute.GetCustomAttributes(member, typeof(TAttribute), inherit: false).Cast<TAttribute>().ToArray();
+        return (TAttribute[])Attribute.GetCustomAttributes(member, typeof(TAttribute), inherit: false);
     }
 
     /// <summary>

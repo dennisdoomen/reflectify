@@ -199,7 +199,7 @@ internal static partial class TypeMetaDataExtensions
     public static TAttribute[] GetMatchingAttributes<TAttribute>(this Type type)
         where TAttribute : Attribute
     {
-        return (TAttribute[])type.GetCustomAttributes<TAttribute>(inherit: true);
+        return (TAttribute[])Attribute.GetCustomAttributes(type, typeof(TAttribute), inherit: true);
     }
 
     /// <summary>
